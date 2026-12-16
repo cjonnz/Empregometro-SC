@@ -2,13 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { BrazilRegion, UFState } from "../types";
 import { BRAZIL_STATES } from "../data/brazilLocations";
 import { useTheme } from "../context/ThemeContext";
-import type { HubBubblePoint } from "./map/mapGeoUtils";
 import {
   DENSITY_TIERS,
   RATING_TIERS,
   REGION_MAP_PALETTE,
   getDensityTierId,
-  getMarkerDotColor,
   getRatingTierId,
   type DensityTierId,
   type MapColorMode,
@@ -20,7 +18,6 @@ export {
   RATING_TIERS,
   REGION_MAP_PALETTE,
   getDensityTierId,
-  getMarkerDotColor,
   getRatingTierId,
   type DensityTierId,
   type MapColorMode,
@@ -44,7 +41,6 @@ interface FeatureCollection {
 interface BrazilVectorSvgMapProps {
   statesGeoJson: FeatureCollection;
   municipalGeoJson: FeatureCollection;
-  hubBubbles?: HubBubblePoint[];
   selectedUf: UFState | null;
   selectedCityIbgeId?: string;
   hoveredCityKey?: string | null;
@@ -218,7 +214,6 @@ function getMunicipalityFillColor(
 export const BrazilVectorSvgMap: React.FC<BrazilVectorSvgMapProps> = ({
   statesGeoJson,
   municipalGeoJson,
-  hubBubbles = [],
   selectedUf,
   selectedCityIbgeId,
   hoveredCityKey,
@@ -391,23 +386,6 @@ export const BrazilVectorSvgMap: React.FC<BrazilVectorSvgMapProps> = ({
       };
     });
   }, [showMunicipalities, municipalGeoJson, projection, selectedUf]);
-
-  const projectedHubs = useMemo(() => {
-    if (showMunicipalities || selectedUf || hubBubbles.length === 0) return [];
-    return hubBubbles
-      .map((hub) => {
-        const [x, y] = projection.projectPoint(hub.lng, hub.lat);
-        if (x < 16 || x > SVG_WIDTH - 16 || y < 16 || y > SVG_HEIGHT - 16) return null;
-        return {
-          ...hub,
-          x,
-          y,
-          svgRadius: Math.max(3.4, Math.min(11.5, 2.5 + Math.sqrt(hub.totalPresence) * 2.0)),
-          fill: getMarkerDotColor(hub.totalPresence, hub.avgRating, theme),
-        };
-      })
-      .filter((h): h is NonNullable<typeof h> => Boolean(h));
-  }, [showMunicipalities, selectedUf, hubBubbles, projection, theme]);
 
   const visibleCityLabels = useMemo(() => {
     if (!showMunicipalities || projectedMunicipalities.length === 0) return [];
@@ -683,58 +661,14 @@ export const BrazilVectorSvgMap: React.FC<BrazilVectorSvgMapProps> = ({
           })}
         </g>
 
-        {/* Proportional Hub Bubbles across Brazil */}
-        {projectedHubs.map((hub) => (
-          <g
-            key={`svg-hub-${hub.key}`}
-            className="cursor-pointer"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectCity(hub.cityName, hub.cityIbgeId, hub.uf);
-            }}
-            onMouseEnter={(e) => {
-              const rect =
-                containerRef.current?.getBoundingClientRect() ||
-                e.currentTarget.ownerSVGElement?.getBoundingClientRect();
-              setHoverTip({
-                title: `${hub.cityName} (${hub.uf})`,
-                companiesCount: hub.companiesCount,
-                unitsCount: hub.unitsCount,
-                x: rect ? e.clientX - rect.left : hub.x,
-                y: rect ? e.clientY - rect.top : hub.y,
-                containerWidth: rect?.width || 640,
-                containerHeight: rect?.height || 520,
-              });
-            }}
-            onMouseLeave={() => setHoverTip(null)}
-          >
-            <circle
-              cx={hub.x}
-              cy={hub.y}
-              r={hub.svgRadius}
-              fill={hub.fill}
-              fillOpacity={0.9}
-              stroke={isDark ? "#0F172A" : "#FFFFFF"}
-              strokeWidth={1.8}
-            />
-          </g>
-        ))}
-
-        {/* Capitals Layer when zooming into National View */}
+        {/* Capitals Text Layer when zooming into National View (no dots) */}
         {visibleCapitals.map((cap) => (
           <g key={`cap-${cap.uf}`} pointerEvents="none">
-            <circle
-              cx={cap.x}
-              cy={cap.y}
-              r={2.8}
-              fill={isDark ? "#F8FAFC" : "#0F172A"}
-              stroke={isDark ? "#0F172A" : "#FFFFFF"}
-              strokeWidth={1.3}
-            />
             <text
               x={cap.x}
-              y={cap.y - 7}
+              y={cap.y}
               textAnchor="middle"
+              dominantBaseline="central"
               fontFamily="'Plus Jakarta Sans', sans-serif"
               fontSize={9.5}
               fontWeight={700}
@@ -850,45 +784,35 @@ export const BrazilVectorSvgMap: React.FC<BrazilVectorSvgMapProps> = ({
               );
             })}
 
-            {visibleCityLabels.map((m) => {
-              const dotColor = getMarkerDotColor(m.companiesCount, m.avgRating, theme);
-              return (
-                <g key={`city-lbl-${m.codarea}`} pointerEvents="none">
-                  <circle
-                    cx={m.labelX}
-                    cy={m.labelY}
-                    r={m.companiesCount >= 3 ? 4.2 : m.companiesCount > 0 ? 3.4 : 2}
-                    fill={dotColor}
-                    stroke={isDark ? "#0F172A" : "#FFFFFF"}
-                    strokeWidth={1.4}
-                  />
-                  <text
-                    x={m.labelX}
-                    y={m.labelY - 8}
-                    textAnchor="middle"
-                    fontFamily="'Plus Jakarta Sans', sans-serif"
-                    fontSize={m.companiesCount > 0 ? 10 : 9}
-                    fontWeight={m.companiesCount > 0 ? 800 : 600}
-                    fill={
-                      isDark
-                        ? m.companiesCount > 0
-                          ? "#F8FAFC"
-                          : "#CBD5E1"
-                        : m.companiesCount > 0
-                        ? "#0F172A"
-                        : "#334155"
-                    }
-                    stroke={isDark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.96)"}
-                    strokeWidth={3}
-                    paintOrder="stroke"
-                  >
-                    {m.companiesCount > 0 && m.avgRating > 0
-                      ? `${m.cityName} (${m.avgRating.toFixed(1)})`
-                      : m.cityName}
-                  </text>
-                </g>
-              );
-            })}
+            {visibleCityLabels.map((m) => (
+              <g key={`city-lbl-${m.codarea}`} pointerEvents="none">
+                <text
+                  x={m.labelX}
+                  y={m.labelY}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontFamily="'Plus Jakarta Sans', sans-serif"
+                  fontSize={m.companiesCount > 0 ? 10.5 : 9}
+                  fontWeight={m.companiesCount > 0 ? 800 : 600}
+                  fill={
+                    isDark
+                      ? m.companiesCount > 0
+                        ? "#F8FAFC"
+                        : "#CBD5E1"
+                      : m.companiesCount > 0
+                      ? "#0F172A"
+                      : "#334155"
+                  }
+                  stroke={isDark ? "rgba(15,23,42,0.94)" : "rgba(255,255,255,0.96)"}
+                  strokeWidth={3.2}
+                  paintOrder="stroke"
+                >
+                  {m.companiesCount > 0 && m.avgRating > 0
+                    ? `${m.cityName} (${m.avgRating.toFixed(1)})`
+                    : m.cityName}
+                </text>
+              </g>
+            ))}
           </g>
         )}
       </svg>

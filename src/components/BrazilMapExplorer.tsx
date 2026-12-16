@@ -29,7 +29,6 @@ import {
   RATING_TIERS,
   REGION_MAP_PALETTE,
   getDensityTierId,
-  getMarkerDotColor,
   getRatingTierId,
   type DensityTierId,
   type MapColorMode,
@@ -39,9 +38,6 @@ import {
   BRAZIL_DEFAULT_BOUNDS,
   CAPITAL_ZOOM_DELTA,
   CITY_ZOOM_DELTA,
-  buildEstablishmentsPointsGeoJson,
-  buildHubBubbles,
-  buildHubsGeoJson,
   computeFeatureBounds,
   computeLargestRingCenterAndArea,
   formatCompaniesCountLabel,
@@ -426,21 +422,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
 
     return { municipalityByKey: byKey, municipalityByIbgeId: byIbge };
   }, [approvedCompanies, directoryDataset?.establishments, serverSummary]);
-
-  const hubBubbles = useMemo(
-    () => buildHubBubbles(approvedCompanies, directoryDataset, stateCentroidsByUf),
-    [approvedCompanies, directoryDataset, stateCentroidsByUf]
-  );
-
-  const hubsGeoJson = useMemo(
-    () => buildHubsGeoJson(hubBubbles, theme),
-    [hubBubbles, theme]
-  );
-
-  const establishmentsPointsGeoJson = useMemo(
-    () => buildEstablishmentsPointsGeoJson(directoryDataset),
-    [directoryDataset]
-  );
 
   const enrichedStatesGeoJson = useMemo(() => {
     const base = brazilStatesRaw as { type: string; features: any[] };
@@ -1171,19 +1152,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
         promoteId: "codarea",
       } as any);
 
-      map.addSource("hubs-proportional", {
-        type: "geojson",
-        data: hubsGeoJson as any,
-      } as any);
-
-      map.addSource("establishments-points", {
-        type: "geojson",
-        data: establishmentsPointsGeoJson as any,
-        cluster: true,
-        clusterMaxZoom: 11,
-        clusterRadius: 38,
-      } as any);
-
       map.addLayer({
         id: "states-fill",
         type: "fill",
@@ -1322,65 +1290,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
         },
       });
 
-      // Proportional Hub Symbols (national view)
-      map.addLayer({
-        id: "hubs-proportional-circles",
-        type: "circle",
-        source: "hubs-proportional",
-        paint: {
-          "circle-radius": ["get", "radius"],
-          "circle-color": ["get", "dotColor"],
-          "circle-opacity": 0.9,
-          "circle-stroke-width": 1.8,
-          "circle-stroke-color": isDark ? "#0F172A" : "#FFFFFF",
-        },
-      });
-
-      // Native Clustered Establishment Points (state/city zoom view)
-      map.addLayer({
-        id: "establishments-clusters",
-        type: "circle",
-        source: "establishments-points",
-        filter: ["has", "point_count"],
-        layout: { visibility: "none" },
-        paint: {
-          "circle-color": isDark ? "#0EA5E9" : "#1D4ED8",
-          "circle-radius": ["step", ["get", "point_count"], 12, 5, 16, 15, 20],
-          "circle-opacity": 0.9,
-          "circle-stroke-width": 2,
-          "circle-stroke-color": isDark ? "#0F172A" : "#FFFFFF",
-        },
-      });
-
-      map.addLayer({
-        id: "establishments-cluster-count",
-        type: "symbol",
-        source: "establishments-points",
-        filter: ["has", "point_count"],
-        layout: {
-          visibility: "none",
-          "text-field": ["get", "point_count_abbreviated"],
-          "text-size": 11,
-        },
-        paint: {
-          "text-color": "#FFFFFF",
-        },
-      });
-
-      map.addLayer({
-        id: "establishments-unclustered-points",
-        type: "circle",
-        source: "establishments-points",
-        filter: ["!", ["has", "point_count"]],
-        layout: { visibility: "none" },
-        paint: {
-          "circle-color": isDark ? "#38BDF8" : "#2563EB",
-          "circle-radius": 5.5,
-          "circle-stroke-width": 1.6,
-          "circle-stroke-color": isDark ? "#0F172A" : "#FFFFFF",
-        },
-      });
-
       map.resize();
       const loadPadding = getBrazilFitPadding(container.clientWidth || 1024);
       if (typeof (map as any).setMinZoom === "function") {
@@ -1428,26 +1337,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
         const containerRect = mapContainerRef.current?.getBoundingClientRect();
         const containerWidth = containerRect?.width || 640;
         const containerHeight = containerRect?.height || 520;
-
-        const hubFeatures = map.getLayer("hubs-proportional-circles")
-          ? map.queryRenderedFeatures(e.point, {
-              layers: ["hubs-proportional-circles"],
-            })
-          : [];
-        if (hubFeatures.length > 0 && !latestRef.current.selectedUf) {
-          const props = hubFeatures[0].properties || {};
-          map.getCanvas().style.cursor = "pointer";
-          setHoverTip({
-            title: `${props.cityName || ""} (${props.uf || ""})`,
-            companiesCount: Number(props.companiesCount || 0),
-            unitsCount: Number(props.unitsCount || 0),
-            x: e.point.x,
-            y: e.point.y,
-            containerWidth,
-            containerHeight,
-          });
-          return;
-        }
 
         const muniFeatures = map.queryRenderedFeatures(e.point, {
           layers: ["municipalities-fill"],
@@ -1669,41 +1558,7 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
         const canClickMuni =
           Boolean(cur.selectedUf) || z >= minBrazilZoomRef.current + CITY_ZOOM_DELTA;
 
-        // 1. Click proportional city hub bubble in national view
-        const hubFeatures = map.getLayer("hubs-proportional-circles")
-          ? map.queryRenderedFeatures(e.point, {
-              layers: ["hubs-proportional-circles"],
-            })
-          : [];
-        if (hubFeatures.length > 0 && !cur.selectedUf) {
-          const props = hubFeatures[0].properties || {};
-          const hUf = String(props.uf || "") as UFState;
-          const hCity = String(props.cityName || "");
-          const hIbge = String(props.cityIbgeId || "") || undefined;
-          if (hUf && hCity) {
-            cur.handleSelectCity(hCity, hIbge, hUf);
-            return;
-          }
-        }
-
-        // 2. Click unclustered establishment pin when zoomed
-        const estFeatures = map.getLayer("establishments-unclustered-points")
-          ? map.queryRenderedFeatures(e.point, {
-              layers: ["establishments-unclustered-points"],
-            })
-          : [];
-        if (estFeatures.length > 0 && canClickMuni) {
-          const props = estFeatures[0].properties || {};
-          const eCity = String(props.cityName || "");
-          const eUf = String(props.uf || "") as UFState;
-          const eIbge = String(props.cityIbgeId || "") || undefined;
-          if (eUf && eCity) {
-            cur.handleSelectCity(eCity, eIbge, eUf);
-            return;
-          }
-        }
-
-        // 3. Click municipality polygon
+        // Click municipality polygon
         const muniFeatures = map.queryRenderedFeatures(e.point, {
           layers: ["municipalities-fill"],
         });
@@ -1769,23 +1624,11 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
     if (muniSource && typeof muniSource.setData === "function") {
       muniSource.setData(enrichedMunicipalGeoJson);
     }
-
-    const hubsSource: any = map.getSource("hubs-proportional");
-    if (hubsSource && typeof hubsSource.setData === "function") {
-      hubsSource.setData(hubsGeoJson);
-    }
-
-    const estSource: any = map.getSource("establishments-points");
-    if (estSource && typeof estSource.setData === "function") {
-      estSource.setData(establishmentsPointsGeoJson);
-    }
   }, [
     mapReady,
     webglUnavailable,
     enrichedStatesGeoJson,
     enrichedMunicipalGeoJson,
-    hubsGeoJson,
-    establishmentsPointsGeoJson,
   ]);
 
   // Sync MapLibre bidirectional list-hover highlight via feature-state
@@ -1877,9 +1720,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
       if (map.getLayer("municipalities-selected-outline")) {
         map.setPaintProperty("municipalities-selected-outline", "line-color", isDark ? "#F8FAFC" : "#0F172A");
       }
-      if (map.getLayer("hubs-proportional-circles")) {
-        map.setPaintProperty("hubs-proportional-circles", "circle-stroke-color", isDark ? "#0F172A" : "#FFFFFF");
-      }
     } catch {
       // ignore if partial style
     }
@@ -1965,37 +1805,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
             ? ["case", ["==", ["get", "densityTier"], highlightedDensityTier], 0.96, 0.2]
             : 0.9
         );
-      }
-    }
-
-    const showClusteredEstablishments =
-      Boolean(selectedUf) || mapZoom >= cityRevealZoomThreshold;
-    const showNationalHubs = !selectedUf && mapZoom < cityRevealZoomThreshold;
-
-    if (typeof (map as any).setLayoutProperty === "function") {
-      try {
-        if (map.getLayer("hubs-proportional-circles")) {
-          map.setLayoutProperty(
-            "hubs-proportional-circles",
-            "visibility",
-            showNationalHubs ? "visible" : "none"
-          );
-        }
-        for (const layerId of [
-          "establishments-clusters",
-          "establishments-cluster-count",
-          "establishments-unclustered-points",
-        ]) {
-          if (map.getLayer(layerId)) {
-            map.setLayoutProperty(
-              layerId,
-              "visibility",
-              showClusteredEstablishments ? "visible" : "none"
-            );
-          }
-        }
-      } catch {
-        // ignore if unsupported in mock
       }
     }
 
@@ -2330,6 +2139,23 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
       ? mapZoom <= minBrazilZoom + 0.05
       : !hasStateSelected && svgZoom <= 1;
 
+  const zoomPercent =
+    mapReady && !webglUnavailable
+      ? Math.min(1600, Math.max(100, Math.round(Math.pow(2, Math.max(0, mapZoom - minBrazilZoom)) * 100)))
+      : selectedCity
+      ? 320
+      : hasStateSelected
+      ? 220
+      : Math.round(svgZoom * 100);
+
+  const activeScopeLabel = selectedCity
+    ? "Município"
+    : selectedUf
+    ? selectedUf
+    : zoomPercent >= 180
+    ? "Regional"
+    : "Brasil";
+
   const clearPinnedHighlights = useCallback(() => {
     setPinnedRegion(null);
     setHoveredRegion(null);
@@ -2426,12 +2252,11 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
             </div>
           )}
 
-          {/* Projected City Names + Marker Dots */}
+          {/* Projected City Names (clean text-only typography, zero circle clutter) */}
           {mapReady && !webglUnavailable && projectedCityLabels.length > 0 && (
             <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
               {projectedCityLabels.map((city) => {
                 const hasCompanies = city.companiesCount > 0;
-                const dotColor = getMarkerDotColor(city.companiesCount, city.avgRating, theme);
                 return (
                   <button
                     key={city.key}
@@ -2470,7 +2295,7 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
                     <span
                       className={`font-sans text-[10px] sm:text-[11px] leading-none whitespace-nowrap transition-transform group-hover:scale-105 ${
                         hasCompanies
-                          ? "font-extrabold text-slate-950 dark:text-white [text-shadow:0_1px_3px_rgba(255,255,255,0.98),0_0_6px_rgba(255,255,255,0.96)] dark:[text-shadow:0_1px_3px_rgba(15,23,42,0.98),0_0_6px_rgba(15,23,42,0.94)]"
+                          ? "font-extrabold text-slate-950 dark:text-white underline decoration-blue-600/80 dark:decoration-sky-400/90 decoration-2 underline-offset-2 [text-shadow:0_1px_3px_rgba(255,255,255,0.98),0_0_6px_rgba(255,255,255,0.96)] dark:[text-shadow:0_1px_3px_rgba(15,23,42,0.98),0_0_6px_rgba(15,23,42,0.94)]"
                           : city.isCapital
                           ? "font-bold text-slate-900 dark:text-slate-100 [text-shadow:0_1px_3px_rgba(255,255,255,0.96),0_0_5px_rgba(255,255,255,0.9)] dark:[text-shadow:0_1px_3px_rgba(15,23,42,0.96)]"
                           : "font-semibold text-slate-800 dark:text-slate-200 [text-shadow:0_1px_2px_rgba(255,255,255,0.96)] dark:[text-shadow:0_1px_2px_rgba(15,23,42,0.96)]"
@@ -2480,18 +2305,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
                         ? `${city.cityName} (${city.avgRating.toFixed(1)})`
                         : city.cityName}
                     </span>
-                    <span
-                      style={{ backgroundColor: dotColor }}
-                      className={`mt-1 rounded-full border border-white dark:border-slate-900 shadow-xs ${
-                        city.companiesCount >= 3
-                          ? "w-3 h-3"
-                          : hasCompanies
-                          ? "w-2.5 h-2.5"
-                          : city.isCapital
-                          ? "w-2 h-2"
-                          : "w-1.5 h-1.5"
-                      }`}
-                    />
                   </button>
                 );
               })}
@@ -2504,7 +2317,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
               <BrazilVectorSvgMap
                 statesGeoJson={enrichedStatesGeoJson}
                 municipalGeoJson={enrichedMunicipalGeoJson}
-                hubBubbles={hubBubbles}
                 selectedUf={selectedUf}
                 selectedCityIbgeId={selectedCity?.ibgeId}
                 hoveredCityKey={hoveredCityKey}
@@ -2523,10 +2335,12 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
             </div>
           )}
 
-          {/* Compact Top-Right Zoom Controls */}
+          {/* Compact Top-Right MapaZoom-style Zoom Controls */}
           <MapZoomControls
             isAtMinZoom={isAtMinZoom}
             hasStateSelected={hasStateSelected}
+            zoomPercent={zoomPercent}
+            activeScopeLabel={activeScopeLabel}
             onZoomIn={handleZoomIn}
             onZoomOut={handleZoomOut}
             onResetToBrazil={handleResetToBrazil}

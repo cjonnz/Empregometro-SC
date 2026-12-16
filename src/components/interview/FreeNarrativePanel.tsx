@@ -137,6 +137,14 @@ export const FreeNarrativePanel: React.FC<FreeNarrativePanelProps> = ({
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
+
+        {capabilities && !capabilities.geminiConfigured && (
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Modo direto ativo: após escrever seu texto, clique em{" "}
+            <strong className="text-slate-700 dark:text-slate-200">Revisar e dar suas notas</strong>{" "}
+            para conferir os campos e enviar sua avaliação manualmente.
+          </p>
+        )}
       </div>
 
       {/* Extraction & Follow-up Feedback */}

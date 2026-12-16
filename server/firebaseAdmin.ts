@@ -1,4 +1,11 @@
-import { initializeApp, getApps, getApp, App } from "firebase-admin/app";
+import {
+  initializeApp,
+  getApps,
+  getApp,
+  cert,
+  type App,
+  type ServiceAccount,
+} from "firebase-admin/app";
 import { getAuth, Auth, DecodedIdToken } from "firebase-admin/auth";
 import { getFirestore, Firestore } from "firebase-admin/firestore";
 import type { Request } from "express";
@@ -7,21 +14,45 @@ import firebaseConfig from "../firebase-applet-config.json";
 export const BOOTSTRAPPED_ADMIN_EMAIL = "jonjoaoneves@gmail.com";
 
 export function getAllowedAdminEmails(): string[] {
-  const envList = String(process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return Array.from(new Set([BOOTSTRAPPED_ADMIN_EMAIL, ...envList]));
+  return [BOOTSTRAPPED_ADMIN_EMAIL];
+}
+
+function getEffectiveProjectId(): string {
+  return (
+    process.env.FIREBASE_PROJECT_ID?.trim() ||
+    String(firebaseConfig?.projectId || "").trim()
+  );
+}
+
+function getEffectiveDatabaseId(): string {
+  return (
+    process.env.FIREBASE_DATABASE_ID?.trim() ||
+    String(firebaseConfig?.firestoreDatabaseId || "").trim()
+  );
 }
 
 function hasPlaceholderConfig(): boolean {
-  const pid = String(firebaseConfig?.projectId || "");
-  const dbid = String(firebaseConfig?.firestoreDatabaseId || "");
+  const pid = getEffectiveProjectId();
+  const dbid = getEffectiveDatabaseId();
   return (
     !pid ||
     pid.includes("remixed-project-id") ||
     dbid.includes("remixed-firestore-database-id")
   );
+}
+
+function parseServiceAccountFromEnv(): ServiceAccount | null {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as ServiceAccount & { private_key?: string };
+    if (typeof parsed.private_key === "string") {
+      parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 let cachedApp: App | null = null;
@@ -32,11 +63,20 @@ export function getFirebaseAdminApp(): App | null {
     return null;
   }
   if (!cachedApp) {
-    cachedApp = getApps().length
-      ? getApp()
-      : initializeApp({
-          projectId: firebaseConfig.projectId,
-        });
+    if (getApps().length > 0) {
+      cachedApp = getApp();
+    } else {
+      const projectId = getEffectiveProjectId();
+      const serviceAccount = parseServiceAccountFromEnv();
+      cachedApp = serviceAccount
+        ? initializeApp({
+            credential: cert(serviceAccount),
+            projectId,
+          })
+        : initializeApp({
+            projectId,
+          });
+    }
   }
   return cachedApp;
 }
@@ -51,7 +91,7 @@ export function getAdminFirestore(): Firestore | null {
   const app = getFirebaseAdminApp();
   if (!app) return null;
   if (!cachedDb) {
-    const dbId = firebaseConfig.firestoreDatabaseId;
+    const dbId = getEffectiveDatabaseId();
     cachedDb =
       dbId && dbId !== "(default)" ? getFirestore(app, dbId) : getFirestore(app);
   }
@@ -99,17 +139,7 @@ export async function checkIsAdminToken(
 ): Promise<boolean> {
   if (!decoded || !decoded.email_verified) return false;
   const emailLower = decoded.email?.toLowerCase();
-  if (emailLower && getAllowedAdminEmails().includes(emailLower)) {
-    return true;
-  }
-  const db = getAdminFirestore();
-  if (!db) return false;
-  try {
-    const snap = await db.collection("admins").doc(decoded.uid).get();
-    return snap.exists;
-  } catch {
-    return false;
-  }
+  return emailLower === BOOTSTRAPPED_ADMIN_EMAIL;
 }
 
 export async function checkUserSuspensionStatus(uid: string): Promise<{

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ShieldCheck, X } from "lucide-react";
+import { initAnalyticsIfConsented } from "../lib/firebase";
 
 interface LgpdBannerProps {
   onOpenPrivacyModal?: () => void;
@@ -30,6 +31,7 @@ export const LgpdBanner: React.FC<LgpdBannerProps> = ({ onOpenPrivacyModal }) =>
     } catch {
       // ignore storage quota errors
     }
+    void initAnalyticsIfConsented();
     setVisible(false);
   };
 

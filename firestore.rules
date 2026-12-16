@@ -41,10 +41,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerified() && (
-        (request.auth.token.email == 'jonjoaoneves@gmail.com' && request.auth.token.email_verified == true) ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return isVerified() && request.auth.token.email == 'jonjoaoneves@gmail.com';
     }
 
     // Enforces account suspension strictly on write operations (never inside allow list)
@@ -1383,17 +1380,7 @@ service cloud.firestore {
     }
 
     match /admins/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isAdmin() &&
-        isValidId(userId) &&
-        isValidAdminRecord(incoming()) &&
-        incoming().grantedAt == request.time;
-      allow update: if false;
-      allow delete: if isAdmin() &&
-        isValidId(userId) &&
-        userId != request.auth.uid &&
-        existing().email != 'jonjoaoneves@gmail.com';
+      allow read, write: if false;
     }
   }
 }

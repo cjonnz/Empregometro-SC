@@ -1040,16 +1040,15 @@ export const NationalEstablishmentsMap: React.FC<NationalEstablishmentsMapProps>
                           }
                         }}
                       >
-                        <circle
-                          r={14}
-                          fill="#1E3A8A"
-                          fillOpacity={0.18}
-                        />
-                        <circle
-                          r={10.5}
+                        <rect
+                          x={-11}
+                          y={-11}
+                          width={22}
+                          height={22}
+                          rx={5}
                           fill="#1D4ED8"
                           stroke="#FFFFFF"
-                          strokeWidth={1.8}
+                          strokeWidth={1.6}
                         />
                         <text
                           textAnchor="middle"
@@ -1072,6 +1071,7 @@ export const NationalEstablishmentsMap: React.FC<NationalEstablishmentsMapProps>
                   const isHistorical =
                     est.operationalStatus === "encerrado" ||
                     est.operationalStatus === "desativado";
+                  const halfSize = isSelected ? 6.5 : 4.8;
 
                   return (
                     <g
@@ -1094,19 +1094,27 @@ export const NationalEstablishmentsMap: React.FC<NationalEstablishmentsMapProps>
                       }}
                     >
                       {isSelected && (
-                        <circle
-                          r={13.5}
+                        <rect
+                          x={-10}
+                          y={-10}
+                          width={20}
+                          height={20}
+                          rx={4}
                           fill="none"
                           stroke={catMeta.markerFill}
                           strokeWidth={2}
-                          strokeOpacity={0.55}
+                          strokeOpacity={0.75}
                         />
                       )}
-                      <circle
-                        r={isSelected ? 7.5 : 5.5}
+                      <rect
+                        x={-halfSize}
+                        y={-halfSize}
+                        width={halfSize * 2}
+                        height={halfSize * 2}
+                        rx={2.5}
                         fill={isHistorical ? "#64748B" : catMeta.markerFill}
                         stroke="#FFFFFF"
-                        strokeWidth={1.8}
+                        strokeWidth={1.6}
                         strokeDasharray={isExact ? undefined : "2.2,1.5"}
                       />
                     </g>
@@ -1136,7 +1144,7 @@ export const NationalEstablishmentsMap: React.FC<NationalEstablishmentsMapProps>
                       }`}
                     >
                       <span
-                        className="w-2.5 h-2.5 rounded-full inline-block border border-white"
+                        className="w-2.5 h-2.5 rounded-xs inline-block border border-white"
                         style={{ backgroundColor: meta.markerFill }}
                       />
                       <span>{meta.shortLabel}</span>
@@ -1146,7 +1154,7 @@ export const NationalEstablishmentsMap: React.FC<NationalEstablishmentsMapProps>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
                 <span>
-                  Borda contínua: endereço exato · Borda tracejada: município aproximado · Círculo numerado: agrupamento
+                  Borda contínua: endereço exato · Borda tracejada: município aproximado · Bloco numerado: agrupamento
                 </span>
                 {filtered.pendingLocationEstablishments.length > 0 && (
                   <span className="font-semibold text-amber-700 dark:text-amber-400 tabular-nums">

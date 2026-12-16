@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import type http from "node:http";
 import type { AddressInfo } from "node:net";
 import { app } from "../../server";
@@ -237,6 +239,43 @@ describe("Express API endpoints & security gates", () => {
       } else {
         process.env.ADSENSE_PUBLISHER_ID = prev;
       }
+    }
+  });
+
+  it("prevents client bundle leakage of admin emails or service account secrets and enforces no-store on sensitive APIs", async () => {
+    const firebaseClientSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/lib/firebase.ts"),
+      "utf-8"
+    );
+    expect(firebaseClientSrc).not.toContain("jonjoaoneves@gmail.com");
+    expect(firebaseClientSrc).not.toContain("PRIVATE KEY");
+
+    const fbConfig = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), "firebase-applet-config.json"), "utf-8")
+    );
+    expect(fbConfig.projectId).toBe("empregometro-aebed");
+    expect(fbConfig).not.toHaveProperty("private_key");
+
+    const pkg = fs.readFileSync(path.resolve(process.cwd(), "package.json"), "utf-8");
+    expect(pkg).not.toContain("--sourcemap");
+
+    const sessionRes = await fetch(`${baseUrl}/api/auth/session-status`);
+    expect(sessionRes.status).toBe(401);
+    expect(sessionRes.headers.get("cache-control")).toContain("no-store");
+
+    const adminRes = await fetch(`${baseUrl}/api/admin/roles`);
+    expect(adminRes.status).toBe(401);
+    expect(adminRes.headers.get("cache-control")).toContain("no-store");
+
+    const blockedPaths = [
+      "/server.cjs",
+      "/server.cjs.map",
+      "/assets/index.js.map",
+      "/assets/aistudio/Paste_December_02__2026_-_5_11PM_8f701734",
+    ];
+    for (const p of blockedPaths) {
+      const r = await fetch(`${baseUrl}${p}`);
+      expect(r.status, `${p} must return 404`).toBe(404);
     }
   });
 });

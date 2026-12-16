@@ -20,8 +20,6 @@ import {
   createCorsMiddleware,
 } from "./server/infra";
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
-  getAllowedAdminEmails,
   verifyRequestIdToken,
   checkIsAdminToken,
   checkUserSuspensionStatus,
@@ -30,10 +28,12 @@ import {
   isAdminSdkIamError,
 } from "./server/firebaseAdmin";
 import {
+  extractModerationInputs,
   runFailClosedContentCheck,
   generateSafeCompanyDigest,
   type DigestReviewInput,
 } from "./server/moderationService";
+import { runDeterministicContentModeration } from "./src/lib/moderation";
 import {
   getInterviewCapabilities,
   getInterviewServerConfig,
@@ -51,7 +51,8 @@ import type { Review } from "./src/types";
 dotenv.config();
 
 export const app = express();
-const PORT = 3000;
+app.disable("x-powered-by");
+const PORT = Number(process.env.PORT) || 3000;
 const isDev = process.env.NODE_ENV !== "production";
 
 // Necessário para identificar IP real atrás de reverse proxy (Cloud Run / Nginx)
@@ -60,6 +61,63 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.use(createCorsMiddleware());
 app.use(applySecurityHeaders(isDev));
+
+// Bloquear exposição de código-fonte, configurações internas, mapas e arquivos sensíveis
+app.use((req, res, next) => {
+  const normalizedPath = req.path.toLowerCase();
+  const isSensitiveExt = /\.(rules|env|log|lock|bak|sql|yml|yaml|toml)$/i.test(
+    normalizedPath
+  );
+  const isFrontendSourceInProd =
+    !isDev &&
+    (/\.(ts|tsx)$/i.test(normalizedPath) || normalizedPath.startsWith("/src/"));
+  const isServerOrConfigTs =
+    normalizedPath === "/server.ts" ||
+    normalizedPath === "/vite.config.ts" ||
+    normalizedPath === "/vitest.config.ts" ||
+    normalizedPath === "/vitest.rules.config.ts" ||
+    normalizedPath === "/firestore.rules.test.ts" ||
+    normalizedPath.startsWith("/server/");
+
+  const blockedExactPaths = new Set([
+    "/server.cjs",
+    "/package.json",
+    "/package-lock.json",
+    "/bun.lock",
+    "/tsconfig.json",
+    "/eslint.config.mjs",
+    "/firebase.json",
+    "/firestore.rules",
+    "/firestore.indexes.json",
+    "/firebase-blueprint.json",
+    "/firebase-applet-config.json",
+    "/security_spec.md",
+    "/metadata.json",
+    "/technical_completion_tracker.md",
+    "/readme.md",
+    "/.firebaserc",
+    "/.env",
+    "/.env.example",
+  ]);
+  if (
+    blockedExactPaths.has(normalizedPath) ||
+    isSensitiveExt ||
+    isFrontendSourceInProd ||
+    isServerOrConfigTs ||
+    normalizedPath.endsWith(".map") ||
+    normalizedPath.startsWith("/assets/aistudio") ||
+    normalizedPath.startsWith("/docs/")
+  ) {
+    return res.status(404).end();
+  }
+  return next();
+});
+
+app.use(["/api/auth", "/api/admin", "/api/account"], (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("Pragma", "no-cache");
+  next();
+});
 
 // Rate limiters distribuídos (Redis REST quando configurado, ou memória com teto)
 const rateLimitStore = createRateLimitStore();
@@ -623,11 +681,34 @@ app.post("/api/company-digest", sensitiveActionLimiter, async (req, res) => {
       };
     });
 
+    const textClient = getBackendTextClient();
+    if (!textClient && approvedReviews.length > 0) {
+      const avg =
+        approvedReviews.reduce((acc, r) => acc + (Number(r.generalRating) || 0), 0) /
+        approvedReviews.length;
+      const roles = Array.from(
+        new Set(approvedReviews.map((r) => r.userRole.trim()).filter(Boolean))
+      ).slice(0, 4);
+      const rolesText = roles.length > 0 ? ` por profissionais como ${roles.join(", ")}` : "";
+      const summary = `Consolidação direta baseada em ${approvedReviews.length} ${
+        approvedReviews.length === 1 ? "relato aprovado" : "relatos aprovados"
+      } sobre ${companyName}${rolesText}, com média de ${avg.toFixed(
+        1
+      )}/5 estrelas. Consulte os cartões individuais abaixo para comparar pontos positivos e de atenção por turno e setor.`;
+
+      return res.status(200).json({
+        available: true,
+        summary,
+        cached: false,
+        deterministic: true,
+      });
+    }
+
     const outcome = await generateSafeCompanyDigest({
       companyId,
       companyName,
       approvedReviews,
-      client: getBackendTextClient(),
+      client: textClient,
       cache: digestCache,
     });
 
@@ -647,7 +728,7 @@ app.post("/api/company-digest", sensitiveActionLimiter, async (req, res) => {
   }
 });
 
-// Automated Editorial & Legal Compliance Check (Fail-Closed, supports review/salary/interview/company)
+// Automated Editorial & Legal Compliance Check (deterministic always; optional AI check when configured)
 app.post("/api/content-check", sensitiveActionLimiter, async (req, res) => {
   try {
     const decoded = await verifyRequestIdToken(req);
@@ -672,9 +753,40 @@ app.post("/api/content-check", sensitiveActionLimiter, async (req, res) => {
       });
     }
 
+    const textClient = getBackendTextClient();
+    if (!textClient) {
+      const { title, pros, cons, combined } = extractModerationInputs(req.body || {});
+      if (!combined) {
+        return res.status(400).json({
+          approved: false,
+          reason: "Nenhum texto válido foi enviado para verificação.",
+        });
+      }
+      const deterministic = runDeterministicContentModeration({
+        title,
+        pros,
+        cons,
+      });
+      if (!deterministic.approved) {
+        return res.status(200).json({
+          approved: false,
+          pendingManualReview: false,
+          reason: deterministic.reason,
+          flags: deterministic.flags || [],
+        });
+      }
+      return res.status(200).json({
+        approved: true,
+        pendingManualReview: true,
+        moderationMode: "deterministic",
+        reason: "",
+        flags: [],
+      });
+    }
+
     const outcome = await runFailClosedContentCheck({
       payload: req.body || {},
-      client: getBackendTextClient(),
+      client: textClient,
     });
 
     return res.status(outcome.httpStatus).json({
@@ -1338,7 +1450,7 @@ app.post(
   }
 );
 
-// Admin Role & Moderator Management Endpoints
+// Single-Admin Policy Endpoints (delegation locked exclusively to primary admin)
 app.get("/api/admin/roles", adminActionLimiter, async (req, res) => {
   const decoded = await verifyRequestIdToken(req);
   if (!decoded) {
@@ -1349,42 +1461,11 @@ app.get("/api/admin/roles", adminActionLimiter, async (req, res) => {
     return res.status(403).json({ error: "Acesso restrito a administradores." });
   }
 
-  const db = getAdminFirestore();
-  if (!db) {
-    return res.json({
-      roles: [],
-      bootstrapEmails: getAllowedAdminEmails(),
-      requiresExternalIam: true,
-    });
-  }
-
-  try {
-    const snap = await db.collection("admins").get();
-    const roles = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        uid: d.id,
-        email: String(data.email || ""),
-        grantedAt:
-          typeof data.grantedAt?.toDate === "function"
-            ? data.grantedAt.toDate().toISOString()
-            : new Date().toISOString(),
-        grantedBy: data.grantedBy ? String(data.grantedBy) : undefined,
-        isBootstrap:
-          String(data.email || "").toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL,
-      };
-    });
-    return res.json({
-      roles,
-      bootstrapEmails: getAllowedAdminEmails(),
-    });
-  } catch (err) {
-    return res.json({
-      roles: [],
-      bootstrapEmails: getAllowedAdminEmails(),
-      requiresExternalIam: isAdminSdkIamError(err),
-    });
-  }
+  return res.json({
+    roles: [],
+    bootstrapEmails: [],
+    singleAdminOnly: true,
+  });
 });
 
 app.post("/api/admin/roles", adminActionLimiter, async (req, res) => {
@@ -1392,72 +1473,10 @@ app.post("/api/admin/roles", adminActionLimiter, async (req, res) => {
   if (!decoded) {
     return res.status(401).json({ error: "Autenticação necessária." });
   }
-  const isAdmin = await checkIsAdminToken(decoded);
-  if (!isAdmin) {
-    return res.status(403).json({ error: "Acesso restrito a administradores." });
-  }
-
-  const emailInput = String(req.body?.email || "").trim().toLowerCase();
-  const uidInput = String(req.body?.uid || "").trim();
-
-  if (!emailInput && !uidInput) {
-    return res.status(400).json({ error: "Informe o e-mail ou UID do moderador." });
-  }
-
-  const db = getAdminFirestore();
-  const adminAuth = getAdminAuth();
-  if (!db) {
-    return res.json({ granted: false, requiresExternalIam: true });
-  }
-
-  try {
-    let targetUid = uidInput;
-    let targetEmail = emailInput;
-
-    if (!targetUid && targetEmail && adminAuth) {
-      const userRecord = await adminAuth.getUserByEmail(targetEmail);
-      targetUid = userRecord.uid;
-      targetEmail = (userRecord.email || targetEmail).toLowerCase();
-    } else if (!targetUid && targetEmail) {
-      const privSnap = await db
-        .collectionGroup("private")
-        .where("internalEmail", "==", targetEmail)
-        .limit(1)
-        .get();
-      if (!privSnap.empty) {
-        const docSnap = privSnap.docs[0];
-        targetUid = String(docSnap.data()?.uid || docSnap.ref.parent.parent?.id || "");
-      }
-    }
-
-    if (!targetUid || !/^[a-zA-Z0-9_-]{1,128}$/.test(targetUid)) {
-      return res.status(404).json({
-        error: "Usuário não encontrado na plataforma. Peça que faça login ao menos uma vez.",
-      });
-    }
-
-    await db.collection("admins").doc(targetUid).set({
-      email: targetEmail || `${targetUid}@moderador.local`,
-      grantedAt: FieldValue.serverTimestamp(),
-      grantedBy: decoded.uid,
-    });
-
-    return res.json({
-      granted: true,
-      role: {
-        uid: targetUid,
-        email: targetEmail,
-        grantedAt: new Date().toISOString(),
-        grantedBy: decoded.uid,
-      },
-    });
-  } catch (err) {
-    return res.json({
-      granted: false,
-      requiresExternalIam: isAdminSdkIamError(err),
-      error: "Não foi possível atribuir permissão administrativa pelo servidor.",
-    });
-  }
+  return res.status(403).json({
+    granted: false,
+    error: "Política de administrador único ativa: concessão de novos administradores desabilitada.",
+  });
 });
 
 app.delete("/api/admin/roles/:uid", adminActionLimiter, async (req, res) => {
@@ -1465,45 +1484,10 @@ app.delete("/api/admin/roles/:uid", adminActionLimiter, async (req, res) => {
   if (!decoded) {
     return res.status(401).json({ error: "Autenticação necessária." });
   }
-  const isAdmin = await checkIsAdminToken(decoded);
-  if (!isAdmin) {
-    return res.status(403).json({ error: "Acesso restrito a administradores." });
-  }
-
-  const targetUid = String(req.params.uid || "").trim();
-  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(targetUid)) {
-    return res.status(400).json({ error: "UID inválido." });
-  }
-  if (targetUid === decoded.uid) {
-    return res.status(400).json({
-      error: "Não é permitido revogar sua própria permissão administrativa.",
-    });
-  }
-
-  const db = getAdminFirestore();
-  if (!db) {
-    return res.json({ revoked: false, requiresExternalIam: true });
-  }
-
-  try {
-    const ref = db.collection("admins").doc(targetUid);
-    const snap = await ref.get();
-    if (
-      snap.exists &&
-      String(snap.data()?.email || "").toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL
-    ) {
-      return res.status(400).json({
-        error: "O administrador principal configurado não pode ser removido por este fluxo.",
-      });
-    }
-    await ref.delete();
-    return res.json({ revoked: true });
-  } catch (err) {
-    return res.json({
-      revoked: false,
-      requiresExternalIam: isAdminSdkIamError(err),
-    });
-  }
+  return res.status(403).json({
+    revoked: false,
+    error: "Política de administrador único ativa: alterações de papéis desabilitadas.",
+  });
 });
 
 // Admin-protected catalog seeding endpoint (explicit action only)

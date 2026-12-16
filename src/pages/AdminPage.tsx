@@ -3,9 +3,6 @@ import { useAuth } from "../context/AuthContext";
 import {
   fetchAdminReports,
   fetchAdminUsers,
-  fetchAdminRoles,
-  grantAdminRole,
-  revokeAdminRole,
   adminSetUserSuspension,
   adminUpdateCompanyStatus,
   adminUpdateReviewStatus,
@@ -24,6 +21,7 @@ import { getCompanyDisplayScore, safeExternalUrl } from "../lib/companyMetrics";
 import { AdminMarketTrendsWidget } from "../components/admin/AdminMarketTrendsWidget";
 import { AdminDirectoryConsole } from "../components/admin/AdminDirectoryConsole";
 import { ReviewCard } from "../components/ReviewCard";
+import { NotFoundPage } from "./NotFoundPage";
 import { buildNationalDirectoryCatalog } from "../lib/directoryService";
 import {
   Company,
@@ -32,7 +30,6 @@ import {
   InterviewReport,
   Report,
   AdminUserRecord,
-  AdminRoleRecord,
   NationalDirectoryDataset,
 } from "../types";
 import { SEO } from "../components/SEO";
@@ -43,7 +40,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   XCircle,
-  Lock,
   Download,
   RefreshCw,
   Search,
@@ -57,9 +53,6 @@ import {
   ChevronDown,
   Banknote,
   MessageSquareQuote,
-  KeyRound,
-  UserPlus,
-  Trash2,
   X,
   CheckCheck,
   Eye,
@@ -105,7 +98,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   directoryDataset,
   onRefreshData,
 }) => {
-  const { currentUser, openAuthModal, showToast } = useAuth();
+  const { currentUser, showToast } = useAuth();
   const [activeAdminTab, setActiveAdminTab] = useState<
     | "dashboard"
     | "directory"
@@ -116,7 +109,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     | "interviews"
     | "users"
     | "reports"
-    | "moderators"
   >("dashboard");
 
   const resolvedDirectoryDataset = useMemo(
@@ -126,8 +118,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   const [reports, setReports] = useState<Report[]>([]);
   const [usersList, setUsersList] = useState<AdminUserRecord[]>([]);
-  const [adminRoles, setAdminRoles] = useState<AdminRoleRecord[]>([]);
-  const [bootstrapEmails, setBootstrapEmails] = useState<string[]>([]);
   const [loadingAdminLists, setLoadingAdminLists] = useState(false);
   const [seedingCatalog, setSeedingCatalog] = useState(false);
   const [isConferencePreviewOpen, setIsConferencePreviewOpen] = useState(false);
@@ -193,11 +183,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [suspensionReason, setSuspensionReason] = useState("");
   const [savingSuspension, setSavingSuspension] = useState(false);
 
-  // Moderator Role Grant State
-  const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [newAdminUid, setNewAdminUid] = useState("");
-  const [savingAdminRole, setSavingAdminRole] = useState(false);
-
   useEffect(() => {
     setVisibleLimit(20);
   }, [
@@ -231,15 +216,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     if (!currentUser || currentUser.role !== "admin") return;
     setLoadingAdminLists(true);
     try {
-      const [repList, usrList, roleData] = await Promise.all([
+      const [repList, usrList] = await Promise.all([
         fetchAdminReports(),
         fetchAdminUsers().catch(() => [] as AdminUserRecord[]),
-        fetchAdminRoles().catch(() => ({ roles: [] as AdminRoleRecord[], bootstrapEmails: [] })),
       ]);
       setReports(repList);
       setUsersList(usrList);
-      setAdminRoles(roleData.roles);
-      setBootstrapEmails(roleData.bootstrapEmails);
     } catch {
       showToast("Erro ao carregar filas de compliance e moderação.", "error");
     } finally {
@@ -359,33 +341,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   );
 
   if (!currentUser || currentUser.role !== "admin") {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-6 text-slate-900 dark:text-slate-100">
-        <SEO
-          title="Acesso Restrito - Moderação Empregômetro"
-          description="Área exclusiva para administradores autorizados."
-          noindex
-        />
-        <div className="p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
-            <Lock className="w-8 h-8" />
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">Acesso Restrito à Moderação</h1>
-          <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            Esta área é protegida por validação de credencial administrativa. Entre com uma conta autorizada para acessar as filas de auditoria e compliance.
-          </p>
-          {!currentUser && (
-            <button
-              type="button"
-              onClick={() => openAuthModal()}
-              className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base cursor-pointer"
-            >
-              Entrar como Administrador
-            </button>
-          )}
-        </div>
-      </div>
-    );
+    return <NotFoundPage />;
   }
 
   const toggleId = (
@@ -653,46 +609,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleGrantAdminRole = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAdminEmail.trim().includes("@")) {
-      showToast("Informe um e-mail válido.", "error");
-      return;
-    }
-    setSavingAdminRole(true);
-    try {
-      const res = await grantAdminRole({
-        email: newAdminEmail.trim(),
-        uid: newAdminUid.trim() || undefined,
-        grantedBy: currentUser.id,
-      });
-      if (!res.granted) {
-        showToast(res.error || "Não foi possível conceder permissão.", "error");
-        return;
-      }
-      showToast(`Permissão de moderação concedida para ${newAdminEmail.trim()}.`, "success");
-      setNewAdminEmail("");
-      setNewAdminUid("");
-      await loadComplianceQueues();
-    } finally {
-      setSavingAdminRole(false);
-    }
-  };
-
-  const handleRevokeAdminRole = async (roleRec: AdminRoleRecord) => {
-    if (roleRec.uid === currentUser.id || roleRec.isBootstrap) {
-      showToast("A credencial principal ou da sessão atual não pode ser revogada aqui.", "error");
-      return;
-    }
-    const res = await revokeAdminRole(roleRec.uid);
-    if (!res.revoked) {
-      showToast(res.error || "Não foi possível revogar a permissão.", "error");
-      return;
-    }
-    showToast(`Acesso administrativo de ${roleRec.email || roleRec.uid} revogado.`, "info");
-    await loadComplianceQueues();
-  };
-
   const handleExportJson = () => {
     const backup = {
       timestamp: new Date().toISOString(),
@@ -866,11 +782,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 icon: AlertTriangle,
                 badge: pendingReports.length > 0 ? pendingReports.length : undefined,
               },
-              {
-                id: "moderators",
-                label: `Moderadores (${adminRoles.length})`,
-                icon: KeyRound,
-              },
             ].map((nav) => {
               const Icon = nav.icon;
               const isActive = activeAdminTab === nav.id;
@@ -926,7 +837,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               {activeAdminTab === "interviews" && "Moderação de Entrevistas"}
               {activeAdminTab === "users" && "Gestão e Suspensão de Usuários"}
               {activeAdminTab === "reports" && "Fila de Denúncias da Comunidade"}
-              {activeAdminTab === "moderators" && "Controle de Acessos Administrativos (RBAC)"}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
               Itens pendentes ou sinalizados são priorizados automaticamente no topo de cada fila.
@@ -2080,111 +1990,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 )}
               </>
             )}
-          </div>
-        )}
-
-        {/* MODERATORS RBAC */}
-        {activeAdminTab === "moderators" && (
-          <div className="space-y-6">
-            <div className="p-6 rounded-2xl border border-slate-200 bg-white space-y-4 shadow-xs">
-              <div className="space-y-1">
-                <h2 className="font-black text-lg text-slate-900 flex items-center gap-2">
-                  <UserPlus className="w-5 h-5 text-blue-600" />
-                  <span>Conceder Acesso de Moderação (admins/&#123;uid&#125;)</span>
-                </h2>
-                <p className="text-sm text-slate-600">
-                  Operadores adicionais precisam ter realizado ao menos um login com Google verificado. Em ambientes sem Firebase Admin IAM, informe também o UID do usuário.
-                </p>
-              </div>
-
-              <form
-                onSubmit={handleGrantAdminRole}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
-              >
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    E-mail Google do Moderador *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={newAdminEmail}
-                    onChange={(e) => setNewAdminEmail(e.target.value)}
-                    placeholder="moderador@dominio.com.br"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    UID Firebase (opcional com Admin SDK)
-                  </label>
-                  <input
-                    type="text"
-                    value={newAdminUid}
-                    onChange={(e) => setNewAdminUid(e.target.value)}
-                    placeholder="Ex: uid123..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={savingAdminRole}
-                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm cursor-pointer disabled:opacity-50"
-                >
-                  {savingAdminRole ? "Concedendo..." : "Conceder Acesso"}
-                </button>
-              </form>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white overflow-x-auto shadow-xs">
-              <table className="w-full text-left text-sm text-slate-700">
-                <thead className="bg-slate-50 text-slate-700 uppercase text-xs font-bold border-b border-slate-200">
-                  <tr>
-                    <th className="p-4">E-mail</th>
-                    <th className="p-4">UID</th>
-                    <th className="p-4">Origem</th>
-                    <th className="p-4 text-right">Ação</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {bootstrapEmails.map((em) => (
-                    <tr key={`boot-${em}`} className="bg-blue-50/40">
-                      <td className="p-4 font-bold text-slate-900">{em}</td>
-                      <td className="p-4 font-mono text-xs text-slate-500">bootstrap</td>
-                      <td className="p-4">
-                        <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-100 text-blue-900">
-                          Administrador Principal
-                        </span>
-                      </td>
-                      <td className="p-4 text-right text-xs text-slate-500">Protegido</td>
-                    </tr>
-                  ))}
-                  {adminRoles.map((roleRec) => (
-                    <tr key={roleRec.uid} className="hover:bg-slate-50">
-                      <td className="p-4 font-bold text-slate-900">{roleRec.email || "—"}</td>
-                      <td className="p-4 font-mono text-xs text-slate-600">{roleRec.uid}</td>
-                      <td className="p-4 text-xs text-slate-600">
-                        {roleRec.isBootstrap ? "Bootstrap" : "Coleção admins"}
-                      </td>
-                      <td className="p-4 text-right">
-                        {roleRec.uid !== currentUser.id && !roleRec.isBootstrap ? (
-                          <button
-                            type="button"
-                            onClick={() => handleRevokeAdminRole(roleRec)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Revogar</span>
-                          </button>
-                        ) : (
-                          <span className="text-xs text-slate-400">Sessão atual</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
         )}
       </main>

@@ -21,6 +21,8 @@ interface MapTopControlsProps {
 interface MapZoomControlsProps {
   isAtMinZoom: boolean;
   hasStateSelected: boolean;
+  zoomPercent?: number;
+  activeScopeLabel?: string;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetToBrazil: () => void;
@@ -192,44 +194,69 @@ export const MapTopControls: React.FC<MapTopControlsProps> = ({
 export const MapZoomControls: React.FC<MapZoomControlsProps> = ({
   isAtMinZoom,
   hasStateSelected,
+  zoomPercent = 100,
+  activeScopeLabel = "Brasil",
   onZoomIn,
   onZoomOut,
   onResetToBrazil,
 }) => {
-  return (
-    <div className="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
-      <button
-        type="button"
-        onClick={onZoomIn}
-        aria-label="Aproximar mapa"
-        title="Aproximar para ver cidades"
-        className="w-11 h-11 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-300/90 dark:border-slate-600 shadow-sm flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors"
-      >
-        <ZoomIn className="w-4 h-4" />
-      </button>
+  const gaugeFillPct = Math.min(100, Math.max(12, Math.round(((zoomPercent - 100) / 700) * 100 + 12)));
 
-      <button
-        type="button"
-        onClick={onZoomOut}
-        disabled={isAtMinZoom}
-        aria-label="Afastar mapa"
-        title={
-          isAtMinZoom
-            ? "Já está no tamanho original do Brasil"
-            : "Afastar até o tamanho original"
-        }
-        className="w-11 h-11 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-300/90 dark:border-slate-600 shadow-sm flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+  return (
+    <div className="absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5">
+      <div
+        className="flex flex-col items-center rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-300/90 dark:border-slate-700 shadow-sm overflow-hidden"
+        role="group"
+        aria-label="Controles progressivos de zoom no mapa"
       >
-        <ZoomOut className="w-4 h-4" />
-      </button>
+        <button
+          type="button"
+          onClick={onZoomIn}
+          aria-label="Aproximar mapa"
+          title="Aproximar para explorar estados e municípios"
+          className="w-11 h-11 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+        >
+          <ZoomIn className="w-4 h-4" />
+        </button>
+
+        <div className="w-full px-1.5 py-1.5 border-y border-slate-200 dark:border-slate-800 flex flex-col items-center gap-1 bg-slate-50/80 dark:bg-slate-950/60">
+          <div className="w-1.5 h-10 rounded-xs bg-slate-200 dark:bg-slate-800 overflow-hidden flex flex-col justify-end">
+            <div
+              className="w-full bg-blue-600 dark:bg-sky-400 transition-all duration-200"
+              style={{ height: `${gaugeFillPct}%` }}
+            />
+          </div>
+          <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200 tabular-nums leading-none">
+            {zoomPercent}%
+          </span>
+          <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400 max-w-[44px] truncate leading-none">
+            {activeScopeLabel}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onZoomOut}
+          disabled={isAtMinZoom}
+          aria-label="Afastar mapa"
+          title={
+            isAtMinZoom
+              ? "Já está no enquadramento nacional completo"
+              : "Afastar para visão regional"
+          }
+          className="w-11 h-11 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ZoomOut className="w-4 h-4" />
+        </button>
+      </div>
 
       {(!isAtMinZoom || hasStateSelected) && (
         <button
           type="button"
           onClick={onResetToBrazil}
           aria-label="Centralizar no Brasil"
-          title="Voltar ao tamanho original"
-          className="w-11 h-11 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-300/90 dark:border-slate-600 shadow-sm flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+          title="Voltar ao enquadramento nacional completo"
+          className="w-11 h-11 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-300/90 dark:border-slate-700 shadow-sm flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
         >
           <RotateCcw className="w-4 h-4" />
         </button>

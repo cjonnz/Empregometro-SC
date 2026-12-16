@@ -199,7 +199,7 @@ describe("Firestore Security Rules — Adversarial & LGPD Suite", () => {
         grantedAt: serverTimestamp(),
       })
     );
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(adminUser(), "admins", "mod-2"), {
         email: "mod2@example.com",
         grantedAt: serverTimestamp(),

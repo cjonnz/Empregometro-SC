@@ -11,7 +11,7 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { db, notifyMissingFirestoreIndex } from "./firebase";
 import type {
   ContributionInputMode,
   ContributionKind,
@@ -612,7 +612,10 @@ export class InterviewPersistenceService {
       }
 
       return remoteSession;
-    } catch {
+    } catch (err) {
+      if (typeof notifyMissingFirestoreIndex === "function") {
+        notifyMissingFirestoreIndex(err, `users/${uid}/interview_sessions`);
+      }
       return localDraft;
     }
   }

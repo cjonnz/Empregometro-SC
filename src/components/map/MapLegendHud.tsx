@@ -3,7 +3,6 @@ import type { BrazilRegion, UFState } from "../../types";
 import { BRAZIL_REGIONS } from "../../data/brazilLocations";
 import {
   DENSITY_TIERS,
-  PROPORTIONAL_BENCHMARKS,
   RATING_TIERS,
   REGION_MAP_PALETTE,
   type DensityTierId,
@@ -194,24 +193,6 @@ export const MapLegendHud: React.FC<MapLegendHudProps> = ({
                 );
               })}
             </div>
-
-            {!hasStateSelected && (
-              <div
-                className="hidden sm:inline-flex items-center gap-2 pl-2.5 border-l border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums"
-                aria-label="Referência proporcional de polos por cidade"
-              >
-                <span className="text-slate-500 dark:text-slate-400">Polos:</span>
-                {PROPORTIONAL_BENCHMARKS.map((bm) => (
-                  <span key={bm.label} className="inline-flex items-center gap-1">
-                    <span
-                      className="inline-block rounded-full bg-amber-500 dark:bg-amber-400 border border-white dark:border-slate-900 shadow-xs shrink-0"
-                      style={{ width: bm.diameterPx, height: bm.diameterPx }}
-                    />
-                    <span>{bm.label}</span>
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
 
           {pinnedDensityTier ? (
@@ -232,7 +213,7 @@ export const MapLegendHud: React.FC<MapLegendHudProps> = ({
             </button>
           ) : (
             <span className="text-slate-500 dark:text-slate-400 font-medium hidden lg:inline">
-              Clique em um estado ou polo para ver empresas e unidades
+              Clique ou aproxime um estado para explorar municípios e empresas
             </span>
           )}
         </>

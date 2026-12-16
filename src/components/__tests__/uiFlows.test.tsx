@@ -1878,7 +1878,7 @@ describe("Core UI & Compliance Flows", () => {
     expect(screen.getByText(/Processo seletivo de engenharia e trainee/i)).toBeInTheDocument();
   });
 
-  it("BrazilMapExplorer and NationalEstablishmentsMap render cleanly in Dark Mode with proportional hub legend", () => {
+  it("BrazilMapExplorer and NationalEstablishmentsMap render cleanly in Dark Mode with circle-free MapaZoom HUD", () => {
     window.localStorage.setItem("empregometro_theme", "dark");
     const dataset = buildNationalDirectoryCatalog(INITIAL_COMPANIES);
 
@@ -1895,10 +1895,12 @@ describe("Core UI & Compliance Flows", () => {
     );
 
     expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(screen.getByText(/Empresas por UF:/i)).toBeInTheDocument();
+    expect(screen.getByText("15+ emp.")).toBeInTheDocument();
+    expect(screen.queryByText("Polos:")).not.toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Referência proporcional de polos por cidade/i)
+      screen.getByRole("group", { name: /Controles progressivos de zoom no mapa/i })
     ).toBeInTheDocument();
-    expect(screen.getByText("Polos:")).toBeInTheDocument();
     unmount();
 
     render(

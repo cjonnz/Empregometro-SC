@@ -73,12 +73,37 @@ import {
 import { enrichCompanyWithJoinvilleDossier } from "../data/joinvilleResearch";
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const configuredDbId = String(firebaseConfig.firestoreDatabaseId || "").trim();
+export const db =
+  configuredDbId && configuredDbId !== "(default)"
+    ? getFirestore(app, configuredDbId)
+    : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
+const LGPD_ACCEPTED_STORAGE_KEY = "empregometro_lgpd_accepted";
+let analyticsInitialized = false;
+
+export async function initAnalyticsIfConsented(): Promise<void> {
+  if (analyticsInitialized || typeof window === "undefined") return;
+  const measurementId = String(firebaseConfig.measurementId || "").trim();
+  if (!measurementId) return;
+
+  try {
+    if (!window.localStorage.getItem(LGPD_ACCEPTED_STORAGE_KEY)) return;
+    analyticsInitialized = true;
+    const { getAnalytics, isSupported } = await import("firebase/analytics");
+    if (await isSupported()) {
+      getAnalytics(app);
+    }
+  } catch {
+    analyticsInitialized = false;
+  }
+}
+
 if (typeof window !== "undefined") {
+  void initAnalyticsIfConsented();
   const appCheckKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY?.trim();
   const providerKind = import.meta.env.VITE_FIREBASE_APP_CHECK_PROVIDER?.trim();
   if (appCheckKey) {
@@ -96,7 +121,6 @@ if (typeof window !== "undefined") {
   }
 }
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = "jonjoaoneves@gmail.com";
 export const CURRENT_LGPD_CONSENT_VERSION = "LGPD-v2026.3";
 
 export enum OperationType {
@@ -125,11 +149,65 @@ export interface FirestoreErrorInfo {
   };
 }
 
+export function extractMissingIndexUrl(error: unknown): string | null {
+  const code = (error as any)?.code;
+  const msg = error instanceof Error ? error.message : String(error ?? "");
+  const isIndexError =
+    code === "failed-precondition" ||
+    msg.toLowerCase().includes("requires an index") ||
+    msg.toLowerCase().includes("create_composite");
+  if (!isIndexError) return null;
+
+  const match = msg.match(/(https:\/\/console\.firebase\.google\.com\/[^\s"'<>]+)/i);
+  if (!match) return null;
+  try {
+    const parsed = new URL(match[1]);
+    return parsed.origin === "https://console.firebase.google.com"
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function notifyMissingFirestoreIndex(
+  error: unknown,
+  path: string | null
+): string | null {
+  const indexUrl = extractMissingIndexUrl(error);
+  if (!indexUrl) return null;
+  if (!import.meta.env.PROD || import.meta.env.VITEST) {
+    console.warn(
+      `[Firestore Index] Índice composto necessário para "${path || "consulta"}". Crie em 1 clique: ${indexUrl}`
+    );
+  }
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(
+        new CustomEvent("empregometro:missing-index", {
+          detail: {
+            url: indexUrl,
+            path: path || "consulta",
+            detectedAt: Date.now(),
+          },
+        })
+      );
+    } catch {
+      // ignore CustomEvent errors in older test runtimes
+    }
+  }
+  return indexUrl;
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  notifyMissingFirestoreIndex(error, path);
+  if (import.meta.env.PROD && !import.meta.env.VITEST) {
+    throw new Error("Não foi possível concluir a operação solicitada.");
+  }
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -162,12 +240,33 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
   }
 }
 
+function isFirestoreOfflineOrMissingDb(error: unknown): boolean {
+  const code = (error as any)?.code;
+  const msg = error instanceof Error ? error.message : String(error);
+  return (
+    code === "unavailable" ||
+    code === "not-found" ||
+    msg.includes("the client is offline") ||
+    msg.includes("NOT_FOUND")
+  );
+}
+
+let loggedOfflineCatalogNotice = false;
+function warnOfflineCatalogOnce(): void {
+  if (loggedOfflineCatalogNotice) return;
+  loggedOfflineCatalogNotice = true;
+  console.warn(
+    "Firestore indisponível ou banco (default) ainda não criado neste projeto Firebase. Exibindo catálogo local."
+  );
+}
+
 export async function testConnection() {
+  if (typeof window === "undefined") return;
   try {
     await getDocFromServer(doc(db, "test", "connection"));
   } catch (error) {
-    if (error instanceof Error && error.message.includes("the client is offline")) {
-      console.error("Por favor, verifique a configuração de conexão com o banco de dados.");
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
     }
   }
 }
@@ -214,19 +313,25 @@ function clampStr(val: string | undefined, max: number): string {
 export const slugifyCompanyName = slugifyFromMetrics;
 
 export async function checkIsUserAdmin(
-  uid: string,
-  email?: string | null,
-  emailVerified?: boolean
+  _uid: string,
+  _email?: string | null,
+  _emailVerified?: boolean
 ): Promise<boolean> {
-  if (email && emailVerified && email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL) {
-    return true;
-  }
   try {
-    const adminSnap = await getDoc(doc(db, "admins", uid));
-    return adminSnap.exists();
+    if (typeof fetch === "function") {
+      const headers = await getAuthHeaders();
+      if (headers.Authorization) {
+        const res = await fetch("/api/auth/session-status", { headers });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          return data?.isAdmin === true;
+        }
+      }
+    }
   } catch {
     return false;
   }
+  return false;
 }
 
 export async function ensureUserProfile(
@@ -868,12 +973,20 @@ export async function fetchCompaniesPage(options?: {
   }
   constraints.push(limit(pageSize));
 
-  const snap = await getDocs(query(collection(db, "companies"), ...constraints));
-  return {
-    items: snap.docs.map(mapCompanyDoc),
-    lastCursor: snap.docs[snap.docs.length - 1] ?? null,
-    hasMore: snap.docs.length === pageSize,
-  };
+  try {
+    const snap = await getDocs(query(collection(db, "companies"), ...constraints));
+    return {
+      items: snap.docs.map(mapCompanyDoc),
+      lastCursor: snap.docs[snap.docs.length - 1] ?? null,
+      hasMore: snap.docs.length === pageSize,
+    };
+  } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return { items: [], lastCursor: null, hasMore: false };
+    }
+    handleFirestoreError(error, OperationType.LIST, "companies");
+  }
 }
 
 export async function fetchOwnCompanies(uid: string): Promise<Company[]> {
@@ -919,6 +1032,10 @@ export async function fetchAllCompanies(options?: {
 
     return docsList.map(mapCompanyDoc);
   } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, "companies");
   }
 }
@@ -1002,6 +1119,10 @@ export async function fetchAllReviews(options?: {
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, "reviews");
   }
 }
@@ -1057,6 +1178,10 @@ export async function fetchAllReviewReplies(options?: {
         return a.id.localeCompare(b.id);
       });
   } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, "review_replies");
   }
 }
@@ -1113,6 +1238,10 @@ export async function fetchAllSalaries(options?: {
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, "salaries");
   }
 }
@@ -1167,6 +1296,10 @@ export async function fetchAllInterviews(options?: {
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, "interviews");
   }
 }
@@ -2481,106 +2614,25 @@ export async function fetchAdminRoles(): Promise<{
   roles: AdminRoleRecord[];
   bootstrapEmails: string[];
 }> {
-  try {
-    const headers = await getAuthHeaders();
-    if (headers.Authorization) {
-      const res = await fetch("/api/admin/roles", { headers });
-      if (res.ok) {
-        const data = await res.json();
-        if (!data.requiresExternalIam && Array.isArray(data.roles)) {
-          return {
-            roles: data.roles,
-            bootstrapEmails: Array.isArray(data.bootstrapEmails) ? data.bootstrapEmails : [BOOTSTRAPPED_ADMIN_EMAIL],
-          };
-        }
-      }
-    }
-
-    const snap = await getDocs(query(collection(db, "admins"), limit(100)));
-    const roles: AdminRoleRecord[] = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        uid: d.id,
-        email: String(data.email || ""),
-        grantedAt: toIsoDate(data.grantedAt),
-        grantedBy: data.grantedBy || undefined,
-        isBootstrap: String(data.email || "").toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL,
-      };
-    });
-    return { roles, bootstrapEmails: [BOOTSTRAPPED_ADMIN_EMAIL] };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, "admins");
-  }
+  return { roles: [], bootstrapEmails: [] };
 }
 
-export async function grantAdminRole(params: {
+export async function grantAdminRole(_params: {
   email: string;
   uid?: string;
   grantedBy: string;
 }): Promise<{ granted: boolean; error?: string }> {
-  try {
-    const headers = await getAuthHeaders();
-    if (headers.Authorization) {
-      const res = await fetch("/api/admin/roles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
-        body: JSON.stringify({ email: params.email, uid: params.uid }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.granted) {
-        return { granted: true };
-      }
-      if (!data?.requiresExternalIam) {
-        return {
-          granted: false,
-          error: data?.error || "Não foi possível conceder permissão de moderação.",
-        };
-      }
-    }
-
-    if (!params.uid) {
-      return {
-        granted: false,
-        error: "Informe o UID do usuário já cadastrado para conceder acesso pelo cliente.",
-      };
-    }
-
-    await setDoc(doc(db, "admins", params.uid), {
-      email: clampStr(params.email.toLowerCase(), 180),
-      grantedAt: serverTimestamp(),
-      grantedBy: params.grantedBy,
-    });
-    return { granted: true };
-  } catch (err: any) {
-    return { granted: false, error: err?.message || "Erro ao conceder acesso administrativo." };
-  }
+  return {
+    granted: false,
+    error: "Acesso administrativo exclusivo ao administrador principal.",
+  };
 }
 
-export async function revokeAdminRole(targetUid: string): Promise<{ revoked: boolean; error?: string }> {
-  try {
-    const headers = await getAuthHeaders();
-    if (headers.Authorization) {
-      const res = await fetch(`/api/admin/roles/${encodeURIComponent(targetUid)}`, {
-        method: "DELETE",
-        headers,
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.revoked) {
-        return { revoked: true };
-      }
-      if (!data?.requiresExternalIam) {
-        return {
-          revoked: false,
-          error: data?.error || "Não foi possível revogar o acesso.",
-        };
-      }
-    }
-
-    await deleteDoc(doc(db, "admins", targetUid));
-    return { revoked: true };
-  } catch (err: any) {
-    return { revoked: false, error: err?.message || "Erro ao revogar acesso administrativo." };
-  }
+export async function revokeAdminRole(_targetUid: string): Promise<{ revoked: boolean; error?: string }> {
+  return {
+    revoked: false,
+    error: "Acesso administrativo exclusivo ao administrador principal.",
+  };
 }
 
 export async function deleteOwnReviewAtomic(
@@ -2843,6 +2895,10 @@ export async function fetchNationalDirectoryRecords(options?: {
       });
       return payload;
     } catch (error) {
+      if (isFirestoreOfflineOrMissingDb(error)) {
+        warnOfflineCatalogOnce();
+        return {};
+      }
       handleFirestoreError(error, OperationType.LIST, "business_groups");
     } finally {
       directoryRecordsInFlight.delete(cacheKey);

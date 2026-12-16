@@ -21,6 +21,8 @@ import { AuthModal } from "./components/AuthModal";
 import { NewCompanyModal } from "./components/NewCompanyModal";
 import { LgpdBanner } from "./components/LgpdBanner";
 import { TermsPrivacyModal } from "./components/TermsPrivacyModal";
+import { MissingIndexAdminPrompt } from "./components/MissingIndexAdminPrompt";
+import { InspectionGuard } from "./components/InspectionGuard";
 
 import { HomePage } from "./pages/HomePage";
 
@@ -337,7 +339,12 @@ const MainContent: React.FC = () => {
       setInterviews(ints);
       setDirectoryOverrides(dirRecs);
     } catch (err) {
-      console.error("Erro ao sincronizar catálogo público:", err);
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("the client is offline") || msg.includes("NOT_FOUND") || msg.includes("unavailable")) {
+        console.warn("Catálogo sincronizado em modo local enquanto o Firestore não responde.");
+      } else {
+        console.error("Erro ao sincronizar catálogo público:", err);
+      }
     } finally {
       setIsDataLoading(false);
     }
@@ -841,14 +848,18 @@ const MainContent: React.FC = () => {
           <Route
             path="/admin"
             element={
-              <AdminPage
-                companies={rawCompanies}
-                reviews={reviews}
-                salaries={salaries}
-                interviews={interviews}
-                directoryDataset={directoryDataset}
-                onRefreshData={refreshData}
-              />
+              !authLoading && currentUser?.role === "admin" ? (
+                <AdminPage
+                  companies={rawCompanies}
+                  reviews={reviews}
+                  salaries={salaries}
+                  interviews={interviews}
+                  directoryDataset={directoryDataset}
+                  onRefreshData={refreshData}
+                />
+              ) : (
+                <NotFoundPage />
+              )
             }
           />
 
@@ -895,6 +906,8 @@ const MainContent: React.FC = () => {
 
       <LgpdBanner onOpenPrivacyModal={() => handleOpenLegalModal("privacy")} />
 
+      <MissingIndexAdminPrompt />
+
       <ToastContainer />
     </div>
   );
@@ -906,6 +919,7 @@ export default function App() {
       <ThemeProvider>
         <LanguageProvider>
           <AuthProvider>
+            <InspectionGuard />
             <MainContent />
           </AuthProvider>
         </LanguageProvider>

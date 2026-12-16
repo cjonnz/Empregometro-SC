@@ -12,18 +12,26 @@ export default defineConfig(() => {
       },
     },
     build: {
+      sourcemap: false,
       chunkSizeWarningLimit: 1100,
       rollupOptions: {
         output: {
+          entryFileNames: 'assets/a-[hash].js',
+          chunkFileNames: 'assets/c-[hash].js',
+          assetFileNames: 'assets/r-[hash][extname]',
           manualChunks(id) {
             if (!id.includes('node_modules')) return;
-            if (id.includes('maplibre-gl')) return 'vendor-maplibre';
-            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
-            if (id.includes('firebase')) return 'vendor-firebase';
-            if (id.includes('react-router')) return 'vendor-router';
+            if (id.includes('maplibre-gl')) return 'v-m';
+            if (id.includes('recharts') || id.includes('d3-')) return 'v-c';
+            if (id.includes('firebase')) return 'v-f';
+            if (id.includes('react-router')) return 'v-r';
           },
         },
       },
+    },
+    esbuild: {
+      legalComments: 'none',
+      drop: ['debugger'],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

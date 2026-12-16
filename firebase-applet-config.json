@@ -1,12 +1,10 @@
 {
-  "projectId": "neural-helix-8rwfn",
-  "appId": "1:593359579318:web:88a5d4a653dd993b3fde17",
-  "apiKey": "AIzaSyBLvBTp3mWbtFd4fNsgTL_jEhzjDEtfaxo",
-  "authDomain": "neural-helix-8rwfn.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-empregmetro-29db19ca-a5be-4e8a-8f3a-2cc8294ddb57",
-  "storageBucket": "neural-helix-8rwfn.firebasestorage.app",
-  "messagingSenderId": "593359579318",
-  "measurementId": "",
-  "oAuthClientId": "593359579318-uartsmhu45l13v760e3mlfm210r9l3te.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "empregometro-aebed",
+  "appId": "1:1021964175505:web:c517264454941d64001730",
+  "apiKey": "AIzaSyAd9yg2vsB-Xunfk7eYHBTcYldfrlB-7rg",
+  "authDomain": "empregometro-aebed.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "empregometro-aebed.firebasestorage.app",
+  "messagingSenderId": "1021964175505",
+  "measurementId": "G-1EHGWSX8XQ"
 }
