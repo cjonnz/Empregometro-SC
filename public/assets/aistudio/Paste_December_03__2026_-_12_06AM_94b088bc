@@ -1,0 +1,899 @@
+# EMPREGÔMETRO — AUDITORIA, CORREÇÃO E EVOLUÇÃO DO PROJETO EXISTENTE
+
+## INSTRUÇÃO PRINCIPAL
+
+Você está trabalhando no projeto existente do **Empregômetro**, desenvolvido em React, TypeScript, Node.js, Express e Firebase.
+
+Sua missão é realizar uma intervenção técnica completa no código atual.
+
+**Não reconstrua o projeto do zero. Não apague funcionalidades existentes. Não substitua a arquitetura inteira sem necessidade. Não faça apenas alterações visuais.**
+
+Primeiro, inspecione o código real do workspace. Depois, compare a implementação existente com os requisitos deste documento, identifique os problemas, corrija as falhas e implemente as funcionalidades ausentes.
+
+O objetivo é transformar o projeto atual em uma aplicação consistente, segura, funcional e preparada para evoluir até uma versão de produção.
+
+Não considere uma funcionalidade concluída apenas porque existe um botão, uma rota, um componente ou uma tela.
+
+---
+
+# 1. PRESERVAÇÃO DO PROJETO
+
+Antes de modificar qualquer arquivo:
+
+1. Inspecione a estrutura completa do projeto.
+2. Identifique o framework, dependências e versões instaladas.
+3. Analise as rotas existentes.
+4. Analise os componentes compartilhados.
+5. Analise os contextos e estados globais.
+6. Analise os serviços de acesso ao Firestore.
+7. Analise o backend Express.
+8. Analise as regras e índices do Firestore.
+9. Analise os testes existentes.
+10. Identifique quais funcionalidades estão realmente implementadas.
+
+A auditoria anterior identificou uma estrutura já existente com:
+
+- React e TypeScript.
+- React Router.
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Admin SDK.
+- Backend Express.
+- Serviços de moderação.
+- Cálculos salariais.
+- Páginas de empresas, avaliações, salários e entrevistas.
+- Painel administrativo.
+- Regras de segurança.
+- Testes Vitest.
+
+Preserve esses recursos quando estiverem corretos.
+
+Não migre de Firebase para Supabase, não troque o React por outro framework e não altere o banco sem justificativa técnica concreta.
+
+Não remova arquivos ou dependências antes de verificar se são utilizados.
+
+Não sobrescreva configurações de ambiente.
+
+Se uma alteração exigir mudança de estrutura, mantenha compatibilidade com o restante do sistema.
+
+---
+
+# 2. MÉTODO DE TRABALHO
+
+Trabalhe de forma contínua e organizada.
+
+Para cada problema:
+
+1. Localize o arquivo responsável.
+2. Entenda a implementação atual.
+3. Identifique a causa real.
+4. Corrija a origem do problema.
+5. Atualize os componentes ou serviços dependentes.
+6. Execute os testes pertinentes.
+7. Verifique se a alteração não quebrou outras funcionalidades.
+
+Não faça correções superficiais que apenas escondam erros.
+
+Não crie uma segunda implementação de uma funcionalidade que já existe e funciona.
+
+Não duplique serviços, componentes, funções ou modelos de dados sem necessidade.
+
+Não deixe código antigo conflitante com a implementação nova.
+
+Se precisar substituir uma função, atualize todos os pontos que a utilizam.
+
+---
+
+# 3. PRIORIDADE P0 — SEGURANÇA, LGPD E INTEGRIDADE
+
+Estes problemas devem ser corrigidos antes de qualquer expansão visual ou funcional.
+
+## 3.1 Corrigir exclusão de conta
+
+Arquivo identificado na auditoria: `src/context/AuthContext.tsx`.
+
+Problema: a exclusão dos dados do usuário acontece antes da exclusão da conta no Firebase Authentication.
+
+Isso pode apagar os dados e deixar a conta de autenticação ativa caso `deleteUser()` falhe, por exemplo, devido à exigência de autenticação recente.
+
+Corrija o fluxo.
+
+Requisitos:
+
+- Verificar a sessão.
+- Exigir reautenticação quando necessário.
+- Não apagar dados antes de confirmar que o fluxo pode ser concluído.
+- Preferir um procedimento seguro no backend com Firebase Admin SDK para operações recursivas.
+- Considerar subcoleções e documentos relacionados.
+- Garantir que falhas sejam informadas claramente.
+- Evitar exclusão parcial silenciosa.
+- Criar logs de auditoria adequados.
+- Tornar o procedimento idempotente.
+
+A exclusão deve considerar avaliações, salários, entrevistas, votos, locks, dados privados, perfil público e outros registros associados ao usuário.
+
+Defina o tratamento de dados que precisam ser preservados por obrigação legal ou segurança.
+
+Não apague informações de outros usuários por engano.
+
+## 3.2 Corrigir bypass de moderação em salários e entrevistas
+
+Arquivos identificados:
+
+- `src/components/NewReviewModal.tsx`
+- `src/lib/firebase.ts`
+- `server.ts`
+- `firestore.rules`
+
+Problema: salários e entrevistas podem ser enviados diretamente como aprovados sem passar pelo mecanismo de moderação.
+
+Corrija o fluxo para que:
+
+- Avaliações passem pela moderação.
+- Salários passem pela moderação.
+- Entrevistas passem pela moderação.
+- Nenhuma criação pelo cliente consiga escolher livremente o status `approved`.
+- Conteúdo não moderado permaneça pendente.
+- A aprovação seja realizada por uma operação autorizada.
+- O backend valide a identidade e as permissões.
+
+Revise as regras do Firestore para impedir que o usuário comum burle a moderação utilizando diretamente o SDK.
+
+A interface não pode ser a única camada de proteção.
+
+## 3.3 Corrigir comportamento fail-open do content-check
+
+Arquivo identificado: `server.ts`.
+
+Problema: em caso de exceção inesperada, o endpoint `/api/content-check` pode retornar aprovação.
+
+Isso é inseguro.
+
+Altere para comportamento fail-closed.
+
+Se a moderação falhar:
+
+- Não aprovar automaticamente.
+- Retornar erro controlado ou encaminhar para revisão manual.
+- Registrar o erro.
+- Não expor detalhes internos sensíveis.
+- Não permitir que falha de serviço resulte em publicação automática.
+
+## 3.4 Blindar endpoint company-digest
+
+Arquivo identificado: `server.ts`.
+
+Problema: o endpoint `/api/company-digest` aceita avaliações enviadas pelo cliente, permitindo que terceiros manipulem os dados usados para gerar o resumo e envenenem o cache.
+
+Corrija.
+
+O backend deve:
+
+- Validar a empresa.
+- Buscar avaliações aprovadas diretamente no Firestore por meio do Firebase Admin SDK.
+- Não confiar em arrays de avaliações enviados pelo navegador.
+- Considerar somente dados aprovados.
+- Sanitizar entradas.
+- Proteger contra prompt injection.
+- Implementar chave de cache baseada em dados reais e versão do conteúdo.
+- Aplicar autenticação ou controles de abuso adequados.
+- Impedir que uma requisição altere o resumo de outra empresa.
+
+Se o serviço externo não estiver configurado, apresente um estado de indisponibilidade ou uma mensagem de resumo não disponível. Não invente uma análise como se fosse real.
+
+## 3.5 Corrigir limite de frequência das avaliações
+
+Problema: a trava de uma avaliação por período depende do campo `experienceYear`, escolhido pelo próprio usuário.
+
+Isso permite contornar o limite alterando o ano informado.
+
+A regra precisa depender da data real de publicação registrada pelo servidor.
+
+Defina claramente a política de frequência e aplique-a no backend.
+
+Se a regra for uma avaliação por empresa em uma janela de 365 dias:
+
+- Calcule o período com base em timestamps reais.
+- Não use o ano de experiência informado no formulário como chave de segurança.
+- Implemente proteção contra requisições simultâneas.
+- Evite duplicidade em transações.
+- Crie testes para tentativas de contorno.
+
+## 3.6 Corrigir consentimento LGPD
+
+Arquivo identificado: `src/components/AuthModal.tsx`.
+
+O consentimento não pode iniciar pré-marcado.
+
+Corrija para que:
+
+- O consentimento necessário seja apresentado de maneira clara.
+- O usuário realize uma ação afirmativa quando exigido.
+- Consentimentos opcionais não sejam confundidos com condições obrigatórias.
+- O registro de consentimento tenha data e versão.
+- O usuário possa consultar e alterar suas preferências.
+
+## 3.7 Completar gerenciamento de marketing
+
+Arquivo identificado: `src/pages/ProfilePage.tsx`.
+
+Implemente o controle de preferência de marketing na tela de perfil, respeitando o schema existente.
+
+O usuário deve conseguir visualizar e alterar sua preferência.
+
+Não crie um controle decorativo sem persistência.
+
+## 3.8 Corrigir exclusão de dados órfãos
+
+Revise o fluxo de exclusão e identifique todos os documentos relacionados.
+
+A auditoria identificou possíveis órfãos em:
+
+- `reviews/{id}/votes`.
+- Votos do usuário em avaliações de terceiros.
+- Votos em salários.
+- Votos em entrevistas.
+- Empresas criadas pelo usuário.
+- Registros de auditoria.
+- Dados privados e públicos.
+
+Defina uma política de exclusão e retenção adequada.
+
+A operação deve considerar subcoleções, referências e integridade dos registros.
+
+## 3.9 Proteger reputationPoints
+
+O usuário não pode alterar diretamente:
+
+- `reputationPoints`.
+- Contadores de avaliações.
+- Indicadores de contribuição.
+- Privilégios.
+- Dados administrativos.
+
+Mova os cálculos para backend ou operação administrativa confiável.
+
+Revise as regras de `users/{userId}/public/profile`.
+
+## 3.10 Corrigir gestão de administradores
+
+A auditoria identificou e-mails administrativos fixos em diferentes arquivos.
+
+Remova a dependência de e-mails hardcoded como único mecanismo de autorização.
+
+Centralize a gestão de papéis administrativos.
+
+A autorização deve ser validada no backend e no Firestore.
+
+Não permita que um usuário comum se promova a administrador.
+
+Implemente uma forma segura de administrar moderadores, sem expor credenciais.
+
+---
+
+# 4. PRIORIDADE P1 — BUGS FUNCIONAIS
+
+## 4.1 Corrigir rota de empresa inexistente
+
+Arquivo identificado: `src/App.tsx`.
+
+Problema: uma URL de empresa inválida pode abrir a primeira empresa do catálogo.
+
+Corrija.
+
+Se o slug não existir, exiba uma página de empresa não encontrada ou uma rota 404.
+
+Nunca utilize a primeira empresa como fallback.
+
+## 4.2 Corrigir carregamento de municípios
+
+Arquivos identificados:
+
+- `src/pages/HomePage.tsx`
+- `src/pages/CompaniesPage.tsx`
+
+Problema: o carregamento de municípios pode esconder empresas que já estão disponíveis.
+
+Corrija a separação dos estados de carregamento.
+
+A busca de municípios deve afetar somente o campo de município.
+
+Os resultados existentes devem continuar visíveis.
+
+Utilize indicadores de carregamento localizados e mensagens adequadas.
+
+## 4.3 Normalizar nomes de municípios
+
+Arquivo identificado: `src/components/NewCompanyModal.tsx`.
+
+Problema: diferenças de caixa e acentuação entre BrasilAPI e IBGE podem duplicar municípios nos selects.
+
+Implemente normalização consistente:
+
+- Unicode.
+- Acentuação.
+- Espaços.
+- Caixa alta e baixa.
+- Identificação por código IBGE sempre que disponível.
+
+Não dependa exclusivamente do nome para identificar municípios.
+
+## 4.4 Corrigir comparação de empresas
+
+Arquivo identificado: `src/pages/CompareCompaniesPage.tsx`.
+
+Corrija:
+
+- Bloqueio da comparação de uma empresa consigo mesma.
+- Sincronização de parâmetros de URL.
+- Atualização quando a URL mudar externamente.
+- Separação de salários por cargo.
+- Separação por senioridade.
+- Separação por regime de contratação.
+- Tratamento de dados insuficientes.
+
+Não misture salários CLT e PJ, nem salários de estágio com gerência, como se fossem uma mesma população estatística.
+
+Se a comparação não tiver amostra compatível, explique a limitação.
+
+## 4.5 Corrigir CompanyCard e CompanyDetailPage
+
+Unifique o mapa de cores de badges em um helper compartilhado.
+
+O mapeamento deve contemplar todas as empresas existentes no seed.
+
+Não mantenha dois mapas de cores diferentes.
+
+Corrija o fallback de logotipo.
+
+Se a imagem falhar, exiba a inicial ou um símbolo consistente.
+
+Não deixe espaço vazio.
+
+Avalie o uso de `Link` real para navegação dos cards, garantindo:
+
+- Ctrl + clique.
+- Abrir em nova aba.
+- Acessibilidade.
+- Navegação por teclado.
+
+## 4.6 Corrigir votos em salários e entrevistas
+
+O estado de voto não deve existir apenas em memória local.
+
+Ao abrir a tela, o sistema precisa consultar o estado persistido do usuário.
+
+A interface deve refletir votos existentes.
+
+Garanta que a operação no backend ou Firestore impeça votos duplicados.
+
+## 4.7 Completar painel administrativo
+
+Revise as listas de:
+
+- Denúncias.
+- Notificações jurídicas.
+- Solicitações DPO.
+- Empresas pendentes.
+- Usuários.
+- Avaliações.
+- Salários.
+- Entrevistas.
+
+A auditoria identificou listas limitadas a 20 registros sem mecanismo de continuação em algumas abas.
+
+Implemente paginação real ou botão de carregamento adicional.
+
+Não carregue todos os registros sem limite.
+
+## 4.8 Corrigir ContactPage
+
+Corrija a hidratação dos dados de autenticação.
+
+Se o AuthContext carregar depois da montagem inicial, os campos de nome e e-mail devem ser atualizados adequadamente, sem apagar o que o usuário já digitou.
+
+## 4.9 Corrigir LgpdBanner
+
+O fechamento do banner deve persistir conforme a política definida.
+
+Não deve reaparecer a cada renderização ou navegação sem motivo.
+
+O fechamento do aviso não pode ser confundido com consentimento legal.
+
+## 4.10 Corrigir Header
+
+O botão Cadastrar Empresa não pode desaparecer em larguras intermediárias.
+
+Revise os breakpoints para garantir acesso à função em notebook, tablet e desktop.
+
+O menu mobile deve continuar funcional.
+
+---
+
+# 5. PRIORIDADE P1 — COMPLETAR FUNCIONALIDADES
+
+Não basta corrigir bugs. Revise as funcionalidades que já existem e complete as partes ausentes.
+
+## 5.1 Perfil do usuário
+
+Implemente ou complete:
+
+- Exibição do avatar.
+- Dados básicos da conta.
+- Preferências.
+- Consentimentos.
+- Histórico de avaliações.
+- Histórico de salários.
+- Histórico de entrevistas.
+- Estado de moderação.
+- Edição permitida.
+- Exclusão permitida.
+- Portabilidade.
+
+Não exiba informações privadas na parte pública.
+
+## 5.2 Minhas contribuições
+
+O usuário deve conseguir consultar suas contribuições.
+
+Organize em abas:
+
+- Avaliações.
+- Salários.
+- Entrevistas.
+
+Permita visualizar o status de cada registro.
+
+Quando a edição for permitida, mantenha o fluxo de moderação.
+
+Não permita que editar um registro aprovado resulte em publicação automática sem nova validação.
+
+## 5.3 Moderação de salários e entrevistas
+
+Crie as filas administrativas necessárias.
+
+O moderador precisa visualizar, analisar e decidir sobre esses registros.
+
+A aprovação deve atualizar o estado persistido.
+
+A rejeição deve registrar motivo.
+
+O conteúdo não aprovado não deve aparecer nas estatísticas públicas.
+
+## 5.4 Cadastro e validação de empresas
+
+Revise o fluxo de cadastro.
+
+- Validar CNPJ.
+- Normalizar nome.
+- Evitar duplicidade.
+- Validar município e UF.
+- Identificar empresa já existente.
+- Submeter novos registros à análise quando necessário.
+- Não criar cópias pendentes de empresas que já existem.
+
+A consulta de CNPJ deve ser utilizada como fonte auxiliar de validação, não como prova de que a empresa possui avaliações.
+
+---
+
+# 6. PRIORIDADE P0/P1 — MAPA INTERATIVO DO BRASIL
+
+Esta é uma das principais evoluções do produto.
+
+**O mapa geográfico interativo nacional precisa ser implementado de verdade. Não substitua por uma lista de estados ou por um desenho estático.**
+
+Antes de codificar, inspecione a página atual `/explorar` e identifique o que pode ser preservado.
+
+A implementação deve se integrar à arquitetura existente.
+
+## 6.1 Tecnologia
+
+Avalie MapLibre GL JS com dados geográficos do IBGE.
+
+Utilize os códigos oficiais de UF e município.
+
+Mantenha os dados geográficos separados dos dados de empresas.
+
+Não crie uma camada geográfica com empresas fictícias.
+
+## 6.2 Nível Brasil
+
+Exibir:
+
+- Mapa completo do Brasil.
+- 27 unidades federativas.
+- Limites dos estados.
+- Indicadores de empresas existentes.
+- Legenda.
+- Zoom.
+- Busca.
+- Estados sem registros claramente identificados.
+
+Os números precisam vir do banco real.
+
+Não exiba "5.570 municípios avaliados" quando o sistema apenas possui acesso à lista territorial do IBGE.
+
+## 6.3 Nível estado
+
+Ao clicar em uma UF:
+
+- Destacar o estado.
+- Aproximar a área.
+- Mostrar nome e sigla.
+- Mostrar empresas cadastradas.
+- Mostrar avaliações aprovadas.
+- Exibir municípios com registros.
+- Permitir selecionar município.
+
+## 6.4 Nível município
+
+Ao selecionar município:
+
+- Aproximar o mapa.
+- Exibir nome e UF.
+- Exibir empresas existentes.
+- Exibir quantidades reais.
+- Permitir abrir detalhes de empresa.
+
+## 6.5 Nível empresa
+
+Ao selecionar uma empresa:
+
+- Exibir resumo.
+- Mostrar nota.
+- Mostrar quantidade de avaliações.
+- Mostrar localização.
+- Permitir abrir página completa.
+
+## 6.6 Comportamento
+
+- Clique fora das áreas selecionadas deve limpar a seleção apropriada.
+- Deve existir retorno ao nível anterior.
+- Zoom deve funcionar.
+- A busca deve localizar estados e municípios.
+- O mapa deve funcionar em dispositivos móveis.
+- Deve existir alternativa em lista para acessibilidade.
+- Não deve travar a interface durante o carregamento de geometrias.
+
+## 6.7 Integração com o banco
+
+Crie consultas eficientes para agregar empresas por UF e município.
+
+Não faça uma leitura completa de todas as avaliações a cada movimento do mapa.
+
+Utilize agregações persistidas ou consultas otimizadas.
+
+Atualize os indicadores após aprovação ou exclusão de conteúdo.
+
+---
+
+# 7. PRIORIDADE P2 — DADOS, ESCALA E HIGIENE
+
+## 7.1 Corrigir seed
+
+Arquivos identificados:
+
+- `src/data/initialData.ts`
+- `server/seed.ts`
+- `src/lib/firebase.ts`
+
+Problema: o seed do cliente e do servidor é inconsistente. O servidor não inclui todos os tipos de dados demonstrativos existentes.
+
+Revise e padronize.
+
+Não misture dados fictícios com produção.
+
+Crie um mecanismo explícito para seed de demonstração.
+
+O seed não deve ser executado automaticamente em produção sem autorização.
+
+## 7.2 Corrigir indicadores nacionais
+
+A interface não pode apresentar números estáticos como se fossem métricas de uso.
+
+Separe:
+
+- Total de municípios existentes no Brasil.
+- Municípios com empresas cadastradas.
+- Municípios com avaliações aprovadas.
+- UFs com registros.
+- Total de empresas cadastradas.
+- Total de empresas avaliadas.
+
+Cada indicador deve refletir sua definição real.
+
+## 7.3 Implementar paginação real
+
+A auditoria identificou carregamento limitado de empresas e funções de paginação não utilizadas.
+
+Revise `fetchCompaniesPage` e o fluxo de carregamento.
+
+Implemente paginação com cursor no Firestore ou backend.
+
+Não carregue centenas de documentos sem necessidade.
+
+Mantenha filtros e ordenação consistentes.
+
+## 7.4 Remover código morto com segurança
+
+Revise:
+
+- Helpers criptográficos não utilizados em `security.ts`.
+- Funções de cache não utilizadas em `cache.ts`.
+- `paginateArray`.
+- Estado legado `currentView`.
+- Traduções sem seletor funcional.
+- Funções de busca não utilizadas.
+- Dependências não utilizadas.
+- Referências antigas ao AI Studio.
+
+Só remova após confirmar que não existe dependência real.
+
+Não remova funcionalidades que o usuário utiliza.
+
+## 7.5 Corrigir documentação
+
+Revise README e documentação.
+
+A auditoria identificou menção a login por e-mail e senha, embora o fluxo implementado fosse Google OAuth.
+
+A documentação precisa descrever exatamente os métodos existentes.
+
+Não prometa funcionalidades que não estão implementadas.
+
+---
+
+# 8. IDENTIDADE VISUAL E EXPERIÊNCIA
+
+Preserve a identidade visual clara já existente, corrigindo inconsistências.
+
+O padrão visual deve ser único em todas as páginas.
+
+## 8.1 Tema
+
+- Tema claro.
+- Fundo próximo de #F8FAFC.
+- Superfícies brancas.
+- Texto principal próximo de #0F172A.
+- Azul institucional.
+- Verde para positivo.
+- Âmbar para atenção.
+- Vermelho para erros e denúncias.
+
+Não reintroduza modo escuro.
+
+Não utilize neon, brilho decorativo ou gradientes exagerados.
+
+## 8.2 Tipografia
+
+Preserve a identidade tipográfica existente, corrigindo tamanhos inconsistentes.
+
+Evite textos de 12px para mensagens importantes.
+
+Garanta legibilidade em celular e desktop.
+
+## 8.3 Componentes
+
+Unifique:
+
+- Cards.
+- Botões.
+- Inputs.
+- Selects.
+- Badges.
+- Tabelas.
+- Modais.
+- Alertas.
+- Toasts.
+- Skeletons.
+- Estados vazios.
+
+Não crie estilos diferentes para componentes que cumprem a mesma função.
+
+## 8.4 Responsividade
+
+Corrija principalmente:
+
+- Header entre 1024px e 1279px.
+- Painel administrativo.
+- Tabelas extensas.
+- Menu mobile.
+- Cards de empresas.
+- Formulários.
+- Mapa.
+- Modais.
+
+Teste larguras pequenas, intermediárias e grandes.
+
+## 8.5 Acessibilidade
+
+Revise:
+
+- Foco visível.
+- Navegação por teclado.
+- Labels.
+- Contraste.
+- Botões sem rótulo.
+- Links.
+- Modais.
+- Leitores de tela.
+- Estados de erro.
+
+Não utilize uma `div` clicável quando um botão ou link semântico for mais adequado.
+
+---
+
+# 9. CONFIGURAÇÃO DE PRODUÇÃO
+
+Não invente credenciais.
+
+Revise as integrações existentes e identifique o que está configurado e o que ainda depende de configuração externa.
+
+Verifique:
+
+- Firebase Admin SDK.
+- IAM de escrita no Firestore.
+- Firebase Authentication.
+- Firestore Rules.
+- Firestore Indexes.
+- Cloudflare Turnstile.
+- Resend ou SendGrid.
+- Redis REST.
+- Firebase App Check.
+- Variáveis de ambiente.
+- Deploy do backend.
+- Deploy do frontend.
+
+Não afirme que e-mails estão sendo enviados se não houver credenciais e teste real.
+
+Não afirme que as solicitações LGPD estão sendo persistidas se o backend não tiver permissão para isso.
+
+Crie ou atualize `.env.example` com nomes de variáveis, sem valores secretos.
+
+---
+
+# 10. TESTES OBRIGATÓRIOS
+
+A compilação não é suficiente.
+
+Execute e registre:
+
+- TypeScript.
+- Lint.
+- Build.
+- Testes unitários.
+- Testes de integração.
+- Testes das regras Firestore.
+- Testes de segurança.
+- Testes de navegação.
+- Testes de interface.
+- Testes de ponta a ponta em navegador real.
+
+A auditoria anterior identificou testes existentes, mas também apontou que os testes de regras Firestore e os testes E2E não haviam sido executados naquele momento.
+
+Não presuma que continuam pendentes: verifique o estado atual e execute o que for possível.
+
+## 10.1 Cenários mínimos
+
+1. Usuário não autenticado tenta enviar avaliação.
+2. Usuário autenticado envia avaliação.
+3. Avaliação permanece pendente.
+4. Usuário tenta enviar conteúdo diretamente como aprovado.
+5. Salário passa pela moderação.
+6. Entrevista passa pela moderação.
+7. Moderação falha e o conteúdo não é aprovado.
+8. Usuário tenta alterar reputação.
+9. Usuário tenta votar duas vezes.
+10. Usuário tenta contornar limite de avaliação.
+11. Usuário exclui a conta.
+12. Exclusão falha e os dados não são apagados indevidamente.
+13. Rota de empresa inexistente.
+14. Filtros de empresa.
+15. Comparação de empresas.
+16. Seleção de estado no mapa.
+17. Seleção de município no mapa.
+18. Abertura de empresa pelo mapa.
+19. Navegação em celular.
+20. Moderação administrativa.
+
+Corrija os erros encontrados.
+
+Não esconda testes que falharam.
+
+---
+
+# 11. ORDEM DE EXECUÇÃO
+
+Siga esta ordem:
+
+### Etapa 1 — Diagnóstico
+Inspecione o workspace e confirme o estado atual de cada problema.
+
+### Etapa 2 — Correções críticas
+Corrija exclusão de conta, moderação, endpoint content-check, company-digest, limite de avaliações, LGPD e reputação.
+
+### Etapa 3 — Bugs funcionais
+Corrija rotas, filtros, comparação, votos, seed, carregamento, perfil e administração.
+
+### Etapa 4 — Mapa nacional
+Implemente o mapa interativo e integre com os dados reais.
+
+### Etapa 5 — Experiência visual
+Unifique componentes, responsividade e acessibilidade.
+
+### Etapa 6 — Escalabilidade
+Implemente paginação, agregações e otimizações.
+
+### Etapa 7 — Testes
+Execute testes e corrija regressões.
+
+### Etapa 8 — Documentação e relatório
+Atualize documentação e apresente o resultado real.
+
+Não pare depois da auditoria. Execute as alterações.
+
+Não peça autorização para continuar a cada etapa.
+
+Se houver uma limitação técnica, explique objetivamente e continue com as partes que podem ser executadas.
+
+---
+
+# 12. REGRAS PARA NÃO DANIFICAR O PROJETO
+
+- Não apagar o projeto atual.
+- Não recriar tudo em um único arquivo.
+- Não substituir o banco sem justificativa.
+- Não inventar dados.
+- Não criar botões sem funcionamento.
+- Não deixar funções críticas apenas no frontend.
+- Não aprovar conteúdo quando a moderação falhar.
+- Não deixar dados privados acessíveis publicamente.
+- Não remover testes para fazer o build passar.
+- Não desativar regras de segurança para facilitar desenvolvimento.
+- Não esconder erros com fallbacks incorretos.
+- Não afirmar que algo está pronto sem verificar.
+- Não modificar credenciais existentes.
+- Não publicar em produção sem autorização explícita.
+- Não sobrescrever arquivos de configuração sem necessidade.
+
+Antes de uma alteração estrutural, avalie o impacto nos módulos dependentes.
+
+Se houver incompatibilidade, corrija os pontos afetados e teste novamente.
+
+---
+
+# 13. RELATÓRIO FINAL
+
+Ao terminar, apresente um relatório objetivo dividido em:
+
+## A. Diagnóstico inicial
+O que estava funcionando, o que estava quebrado e o que estava ausente.
+
+## B. Arquivos alterados
+Liste os principais arquivos e explique o que foi modificado.
+
+## C. Segurança e LGPD
+Informe quais falhas foram corrigidas e quais ainda dependem de configuração externa.
+
+## D. Funcionalidades
+Informe o que foi corrigido, completado e implementado.
+
+## E. Mapa
+Explique como o mapa funciona, quais dados utiliza e quais níveis de navegação estão implementados.
+
+## F. Testes
+Informe os comandos executados e os resultados reais.
+
+## G. Pendências
+Liste o que não foi possível concluir e o motivo.
+
+## H. Próximos passos
+Informe o que falta para uma implantação real.
+
+Não use percentuais arbitrários.
+
+Não confunda código implementado com integração testada.
+
+Não diga "100% concluído" se ainda houver pendências.
+
+**RESULTADO ESPERADO:** evoluir o Empregômetro existente sem destruir o trabalho já realizado, eliminando vulnerabilidades, corrigindo os defeitos, completando as funcionalidades e implementando o mapa nacional interativo com integração aos dados reais.

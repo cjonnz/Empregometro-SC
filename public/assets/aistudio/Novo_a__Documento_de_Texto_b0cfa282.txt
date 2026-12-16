@@ -1,0 +1,2131 @@
+# BLUEPRINT MESTRE — EMPREGÔMETRO
+## Pesquisa histórica, inteligência trabalhista, coleta de informações públicas e construção de base de dados
+
+**Versão:** 1.0  
+**Data de referência:** 07/12/2026  
+**Projeto:** Empregômetro  
+**Primeira região de pesquisa:** Joinville – Santa Catarina – Brasil  
+**Período histórico:** 01/01/2016 a 31/12/2026  
+**Meta inicial:** pelo menos 20 empresas pesquisadas  
+**Destino dos dados:** Google AI Studio e infraestrutura de dados do Empregômetro.
+
+---
+
+# 1. MISSÃO E RESPONSABILIDADE DA IA
+
+Você será responsável por executar uma pesquisa aprofundada, abrangente e documentada sobre empresas e condições reais de trabalho.
+
+Seu trabalho não consiste apenas em procurar avaliações de funcionários em sites especializados.
+
+Você deverá investigar diferentes fontes públicas, cruzar informações, identificar relatos individuais, recuperar informações históricas, identificar padrões, organizar evidências e construir uma base de dados estruturada.
+
+O resultado será utilizado por uma plataforma brasileira chamada Empregômetro.
+
+O Empregômetro tem como finalidade oferecer transparência sobre as condições de trabalho nas empresas brasileiras, permitindo que trabalhadores atuais, antigos funcionários e pessoas interessadas em uma oportunidade profissional conheçam experiências reais de outras pessoas.
+
+A plataforma pretende permitir consultas sobre:
+
+- Empresas e suas unidades.
+- Experiências de funcionários atuais e antigos.
+- Salários e remunerações.
+- Benefícios formais e informais.
+- Adicionais, gratificações e pagamentos extras.
+- Cargos e funções.
+- Setores e departamentos.
+- Turnos, escalas e jornadas.
+- Ambiente de trabalho.
+- Qualidade da gestão e liderança.
+- Condições físicas e operacionais.
+- Oportunidades de crescimento.
+- Contratação e desligamento.
+- Segurança e saúde ocupacional.
+- Assédio, discriminação e conflitos.
+- Processos trabalhistas e fiscalizações.
+- Evolução das condições de trabalho ao longo dos anos.
+
+A pesquisa deve produzir informações que ajudem um trabalhador a responder perguntas como:
+
+- Como é trabalhar nessa empresa?
+- Quanto ela costuma pagar para determinado cargo?
+- Quais benefícios oferece?
+- Existem vantagens que não aparecem nos anúncios de emprego?
+- Como funciona a jornada?
+- Como são os supervisores e líderes?
+- Existe pressão excessiva por produtividade?
+- A empresa oferece oportunidades de crescimento?
+- O ambiente de trabalho melhorou ou piorou?
+- Como era trabalhar lá há cinco ou dez anos?
+- O que mudou depois de alterações de gestão?
+- Existem problemas recorrentes em determinados setores?
+- Quais vantagens os funcionários reconhecem?
+- Quais são as principais reclamações?
+- O que os trabalhadores recebem além do salário?
+- O que é prometido na contratação e o que efetivamente é oferecido?
+
+A prioridade é a qualidade, a autenticidade e a utilidade dos dados.
+
+**É expressamente proibido inventar avaliações, funcionários, salários, benefícios, processos, datas, empresas, números ou qualquer outra informação para preencher lacunas.**
+
+Quando uma informação não for encontrada, registre que ela não foi localizada. Não tente completar o campo por dedução.
+
+---
+
+# 2. ESCOPO GEOGRÁFICO
+
+## 2.1. Primeira etapa: Joinville – SC
+
+A primeira pesquisa deverá ser concentrada em Joinville, Santa Catarina.
+
+Meta mínima:
+
+- 20 empresas diferentes.
+- Pesquisa histórica entre 2016 e 2026.
+- Identificação das unidades e operações locais.
+- Coleta de avaliações positivas e negativas.
+- Coleta de informações sobre remuneração e benefícios.
+- Identificação de processos, fiscalizações e ocorrências públicas.
+- Organização dos resultados por empresa, unidade, cargo, setor e ano.
+
+A meta de 20 empresas representa empresas efetivamente pesquisadas, e não apenas nomes colocados em uma lista.
+
+Uma empresa pode ser cadastrada como candidata mesmo sem avaliações encontradas, mas deverá receber o status correto.
+
+## 2.2. Expansão nacional
+
+A arquitetura da base deverá permitir expansão futura para:
+
+- 26 estados e Distrito Federal.
+- 5.570 municípios brasileiros.
+- Empresas de diferentes portes.
+- Indústrias.
+- Comércio.
+- Logística.
+- Serviços.
+- Tecnologia.
+- Construção civil.
+- Saúde.
+- Educação.
+- Administração pública.
+- Agricultura.
+- Transporte.
+- Alimentação.
+- Outros setores econômicos.
+
+A estrutura geográfica deve seguir:
+
+Brasil → Estado → Município → Empresa → Unidade → Setor → Cargo → Experiência.
+
+A pesquisa inicial não deve tentar preencher artificialmente o Brasil inteiro. A prioridade é construir uma base sólida em Joinville, preparada para expansão.
+
+---
+
+# 3. PERÍODO HISTÓRICO E PRESERVAÇÃO TEMPORAL
+
+Pesquisar o período de 2016 a 2026, inclusive.
+
+Não limitar a pesquisa aos últimos meses ou aos resultados mais recentes dos mecanismos de busca.
+
+É necessário recuperar relatos antigos, publicações históricas e informações que permitam compreender a evolução das condições de trabalho.
+
+## 3.1. Organização por ano
+
+Cada registro deverá possuir, sempre que possível:
+
+- Data original da publicação.
+- Ano de referência.
+- Data de coleta.
+- Data de atualização, quando disponível.
+- Período ao qual a informação se refere.
+- Identificação da fonte.
+- Situação de atualidade.
+
+## 3.2. Análise histórica
+
+O sistema deverá permitir comparar:
+
+- 2016 a 2018.
+- 2019 a 2021.
+- 2022 a 2024.
+- 2025 a 2026.
+- Todo o período de 2016 a 2026.
+
+Esses intervalos são agrupamentos analíticos, não substitutos dos registros anuais.
+
+O usuário deverá poder selecionar um ano específico ou consultar todo o histórico.
+
+Exemplos de perguntas que a base deverá conseguir responder:
+
+- O salário de determinado cargo aumentou?
+- Os benefícios foram reduzidos?
+- Houve mudanças na alimentação oferecida?
+- A empresa passou a oferecer transporte?
+- A jornada foi alterada?
+- A cobrança por produtividade aumentou?
+- Houve mudanças na liderança?
+- O ambiente de trabalho recebeu avaliações melhores ou piores?
+- A empresa passou a oferecer participação nos resultados?
+- Determinados benefícios deixaram de existir?
+
+**Regra obrigatória:** uma avaliação de 2017 não representa automaticamente a realidade de 2026.
+
+Não apresentar relatos antigos como condições atuais.
+
+Não afirmar que houve melhora ou piora sem evidências comparáveis.
+
+Distinguir mudança comprovada, tendência observada e hipótese ainda não confirmada.
+
+---
+
+# 4. EMPRESAS: IDENTIFICAÇÃO E CADASTRO
+
+Pesquisar empresas de diferentes setores e portes.
+
+Utilizar como ponto de partida os empregadores identificados em publicações municipais, diretórios empresariais, cadastros oficiais e outras fontes públicas.
+
+## 4.1. Lista inicial de empresas candidatas em Joinville
+
+Investigar prioritariamente:
+
+1. Tupy.
+2. Nidec/Embraco.
+3. Whirlpool.
+4. Franklin Electric.
+5. Clamed.
+6. Britânia.
+7. Tigre.
+8. Döhler.
+9. Focus Sul.
+10. CHR Empreendimentos.
+11. Ambiental.
+12. Schulz.
+13. Mexichem.
+14. Milium.
+15. Multilog.
+16. Khronos.
+17. Krona.
+18. Ciser.
+19. Docol.
+20. Jointech.
+21. Perville.
+22. Wetzel.
+23. Orbenk.
+
+Essa relação é uma lista inicial de investigação, não uma declaração de que todas as empresas possuem unidades ativas, CNPJs confirmados ou operações atuais em Joinville.
+
+Verificar individualmente a identidade jurídica e a presença local.
+
+Não eliminar uma empresa apenas porque não possui avaliações em plataformas tradicionais.
+
+## 4.2. Dados cadastrais de cada empresa
+
+Pesquisar:
+
+- Nome comercial.
+- Razão social.
+- Nome anterior.
+- Marcas utilizadas.
+- CNPJ, quando publicamente disponível e confirmado.
+- Site oficial.
+- Setor econômico.
+- CNAE, quando disponível.
+- Município.
+- Estado.
+- Endereço da unidade.
+- Ano de fundação, quando confirmado.
+- Porte empresarial.
+- Número de funcionários, com fonte e ano.
+- Grupo econômico, quando confirmado.
+- Empresas controladoras e subsidiárias.
+- Mudanças societárias relevantes.
+- Fusões e aquisições.
+- Encerramento ou mudança de unidade.
+- Situação cadastral.
+
+Não confundir empresa, marca, filial, grupo econômico e empregador terceirizado.
+
+## 4.3. Identificação das unidades
+
+Uma mesma empresa pode possuir várias operações na mesma cidade.
+
+Pesquisar separadamente:
+
+- Fábricas.
+- Centros de distribuição.
+- Escritórios.
+- Centros administrativos.
+- Lojas.
+- Unidades logísticas.
+- Operações terceirizadas.
+- Outras instalações.
+
+Uma experiência em determinada unidade não deve ser automaticamente atribuída a todas as unidades da empresa.
+
+---
+
+# 5. PESQUISA DE AVALIAÇÕES DE FUNCIONÁRIOS
+
+Esta é uma das partes centrais do Empregômetro.
+
+Pesquisar experiências de funcionários atuais e antigos.
+
+Buscar avaliações positivas, negativas e neutras.
+
+Não privilegiar reclamações apenas porque são mais chamativas.
+
+## 5.1. Plataformas especializadas
+
+Pesquisar, conforme disponibilidade:
+
+- Indeed.
+- Glassdoor.
+- InfoJobs.
+- Love Mondays, inclusive referências históricas.
+- Vagas.com.
+- LinkedIn, quando houver publicações públicas pertinentes.
+- Outras plataformas brasileiras de avaliação profissional.
+
+Investigar avaliações gerais e relatos individuais.
+
+## 5.2. Dados de cada avaliação
+
+Sempre que disponíveis, registrar:
+
+- Empresa.
+- Unidade.
+- Município.
+- Estado.
+- Cargo.
+- Setor.
+- Departamento.
+- Funcionário atual ou ex-funcionário.
+- Período de trabalho.
+- Data da avaliação.
+- Nota atribuída.
+- Escala da nota.
+- Título da avaliação.
+- Texto ou resumo fiel do relato.
+- Pontos positivos.
+- Pontos negativos.
+- Benefícios mencionados.
+- Salário mencionado.
+- Jornada mencionada.
+- Turno mencionado.
+- Condições de trabalho.
+- Comentários adicionais.
+- Plataforma de origem.
+- URL original.
+- Data de coleta.
+
+Se o autor não informar o cargo, não deduzir.
+
+Se a plataforma não informar o ano, não inventar.
+
+## 5.3. Avaliações agregadas
+
+Registrar separadamente:
+
+- Nota geral.
+- Quantidade de avaliações.
+- Data de consulta.
+- Recorte geográfico.
+- Recorte por unidade, quando disponível.
+- Plataforma.
+- Identificação do perfil empresarial.
+
+Não misturar notas de perfis diferentes sem comprovar que representam a mesma entidade.
+
+Por exemplo, páginas distintas de Tupy, Schulz ou Döhler devem permanecer separadas até que a identidade e o universo de avaliações sejam esclarecidos.
+
+Não somar quantidades de avaliações de páginas diferentes automaticamente.
+
+---
+
+# 6. REDES SOCIAIS, FÓRUNS E COMUNIDADES
+
+Não limitar a pesquisa às plataformas de avaliação profissional.
+
+Muitas informações úteis aparecem espontaneamente em publicações e conversas públicas de trabalhadores.
+
+Pesquisar conteúdos publicamente acessíveis em:
+
+- Instagram.
+- TikTok.
+- Facebook.
+- X/Twitter.
+- Reddit.
+- YouTube.
+- Fóruns profissionais.
+- Comunidades de trabalhadores.
+- Grupos públicos.
+- Blogs.
+- Sites de reclamações.
+- Comentários em publicações.
+- Notícias locais.
+- Entrevistas públicas.
+- Discussões sobre empresas e condições de trabalho.
+
+Não tentar acessar grupos privados, contas restritas, conversas particulares ou conteúdo obtido mediante violação de acesso.
+
+Respeitar os termos de uso, as restrições de coleta e a legislação aplicável.
+
+## 6.1. O que procurar
+
+Pesquisar expressões espontâneas utilizadas pelos trabalhadores, por exemplo:
+
+- Trabalhei na empresa X.
+- Como é trabalhar na empresa X?
+- Alguém trabalha na empresa X?
+- Salário da empresa X.
+- Benefícios da empresa X.
+- Vale-alimentação.
+- Vale-refeição.
+- Cesta básica.
+- Transporte fretado.
+- Alimentação na fábrica.
+- Refeitório.
+- Plano de saúde.
+- Plano odontológico.
+- Participação nos lucros.
+- PPR.
+- PLR.
+- Banco de horas.
+- Horas extras.
+- Turno da noite.
+- Escala de trabalho.
+- Ambiente de trabalho.
+- Liderança.
+- Supervisor.
+- Encarregado.
+- Produção.
+- Metas.
+- Cobrança.
+- Contratação.
+- Entrevista.
+- Demissão.
+- Promoção.
+- Crescimento profissional.
+- Rotatividade.
+- Segurança do trabalho.
+
+Pesquisar também combinações com cargos, setores e nomes de unidades.
+
+## 6.2. Registro de publicações
+
+Cada publicação relevante deverá possuir:
+
+- Identificador.
+- Empresa mencionada.
+- Plataforma.
+- URL pública.
+- Data da publicação.
+- Data da coleta.
+- Tipo de conteúdo.
+- Contexto da publicação.
+- Cargo mencionado.
+- Setor mencionado.
+- Turno mencionado.
+- Resumo do relato.
+- Informações extraídas.
+- Classificação do conteúdo.
+- Grau de confiança.
+- Situação de verificação.
+
+Não armazenar dados pessoais desnecessários.
+
+Não tentar descobrir a identidade real de autores anônimos.
+
+Não apresentar comentários isolados como se fossem consenso dos funcionários.
+
+---
+
+# 7. SALÁRIOS E REMUNERAÇÃO
+
+Construir uma base de remuneração por empresa, cargo, setor, unidade e período.
+
+Pesquisar valores reais mencionados por trabalhadores e fontes públicas.
+
+## 7.1. Informações obrigatórias
+
+Quando disponíveis:
+
+- Cargo.
+- Salário-base.
+- Remuneração total.
+- Valor por hora.
+- Valor mensal.
+- Valor por dia.
+- Valor por turno.
+- Adicionais.
+- Horas extras.
+- Comissões.
+- Gratificações.
+- Bonificações.
+- Prêmios.
+- Participação nos resultados.
+- Pagamentos variáveis.
+- Frequência do pagamento.
+- Ano de referência.
+- Regime de contratação.
+- Fonte.
+
+Distinguir salário bruto, salário líquido e remuneração total.
+
+Nunca tratar valores líquidos e brutos como equivalentes.
+
+## 7.2. Remuneração variável
+
+Investigar:
+
+- Adicional noturno.
+- Insalubridade.
+- Periculosidade.
+- Horas extras.
+- Gratificação de função.
+- Prêmio de produtividade.
+- Bônus por metas.
+- Comissão.
+- Participação nos Lucros e Resultados.
+- Participação nos Resultados.
+- Abonos.
+- Gratificações sazonais.
+- Premiações por assiduidade.
+- Pagamentos extraordinários.
+
+Registrar os valores somente quando houver evidência.
+
+## 7.3. Histórico salarial
+
+Permitir acompanhar a remuneração ao longo dos anos.
+
+Exemplo de organização:
+
+Empresa → Cargo → Unidade → Ano → Faixa salarial → Fonte → Quantidade de relatos.
+
+Não comparar salários de anos diferentes sem considerar a inflação.
+
+Manter o valor nominal original e, se houver cálculo de valor corrigido, armazenar separadamente o índice utilizado, a data-base e a metodologia.
+
+Não transformar uma única declaração em faixa salarial oficial.
+
+---
+
+# 8. BENEFÍCIOS, VANTAGENS E PRÁTICAS INTERNAS
+
+Esta seção deverá receber atenção especial.
+
+Não pesquisar apenas os benefícios que aparecem nos anúncios de vagas ou nas páginas institucionais das empresas.
+
+Investigar também vantagens que os trabalhadores mencionam espontaneamente.
+
+O objetivo é identificar como a empresa funciona na prática.
+
+## 8.1. Benefícios formais
+
+Pesquisar:
+
+- Vale-alimentação.
+- Vale-refeição.
+- Cesta básica.
+- Cesta de alimentos.
+- Plano de saúde.
+- Plano odontológico.
+- Seguro de vida.
+- Vale-transporte.
+- Transporte fretado.
+- Auxílio-combustível.
+- Auxílio-creche.
+- Auxílio-educação.
+- Previdência privada.
+- Convênios.
+- Descontos em produtos.
+- Participação nos lucros.
+- Participação nos resultados.
+- Refeitório.
+- Alimentação subsidiada.
+- Café da manhã.
+- Lanche.
+- Uniforme.
+- Equipamentos fornecidos.
+- Programas de saúde.
+- Programas de qualidade de vida.
+
+## 8.2. Benefícios informais e vantagens internas
+
+Pesquisar ativamente vantagens que não necessariamente aparecem na descrição oficial do pacote de benefícios.
+
+Exemplos de informações que devem ser registradas quando encontradas:
+
+- Café gratuito.
+- Café da manhã fornecido.
+- Lanche durante o expediente.
+- Alimentação adicional em determinados turnos.
+- Refeição sem desconto.
+- Refeitório com alimentação subsidiada.
+- Cesta extra em datas comemorativas.
+- Presentes de Natal.
+- Kits de alimentos.
+- Brindes.
+- Produtos da própria empresa.
+- Descontos especiais para funcionários.
+- Transporte oferecido em condições específicas.
+- Ajuda de custo.
+- Premiações por assiduidade.
+- Folgas adicionais.
+- Flexibilidade para resolver assuntos pessoais.
+- Tolerância diferenciada de horário.
+- Empréstimos ou adiantamentos internos.
+- Convênios locais.
+- Eventos para funcionários e familiares.
+- Festas de confraternização.
+- Distribuição de produtos.
+- Bonificações espontâneas.
+- Reconhecimento financeiro por produtividade.
+- Facilidades oferecidas por determinados setores.
+- Benefícios exclusivos de determinadas unidades.
+- Condições diferenciadas para determinados turnos.
+
+Essa lista é orientativa. Não significa que qualquer empresa ofereça esses benefícios.
+
+Pesquisar tudo o que os trabalhadores relatarem espontaneamente, mesmo que não esteja previsto nesta relação.
+
+## 8.3. Características de cada benefício
+
+Registrar:
+
+- Nome.
+- Categoria.
+- Descrição.
+- Valor monetário, se informado.
+- Periodicidade.
+- Elegibilidade.
+- Cargos contemplados.
+- Setores contemplados.
+- Turnos contemplados.
+- Unidade.
+- Ano de referência.
+- Se é formal ou informal.
+- Se é confirmado institucionalmente.
+- Se foi mencionado por funcionário.
+- Se está ativo, encerrado ou com situação desconhecida.
+- Fonte.
+- Grau de confiança.
+
+Exemplo de classificação:
+
+Uma avaliação informa que funcionários recebem café e lanche durante o expediente.
+
+Registrar como vantagem interna relatada por trabalhador, sem classificá-la automaticamente como benefício oficial da empresa.
+
+## 8.4. Comparação de benefícios
+
+A estrutura deverá permitir comparar empresas e cargos.
+
+Exemplos:
+
+- Qual empresa oferece mais benefícios?
+- Qual oferece alimentação?
+- Qual oferece transporte?
+- Qual possui participação nos resultados?
+- Qual oferece benefícios adicionais aos funcionários?
+- Quais benefícios aparecem apenas em determinados turnos?
+- Quais vantagens desapareceram ao longo dos anos?
+
+Não produzir ranking se a quantidade e a qualidade dos dados não permitirem uma comparação justa.
+
+---
+
+# 9. CARGOS, SETORES E DEPARTAMENTOS
+
+Identificar os cargos citados nos relatos.
+
+Registrar:
+
+- Nome original do cargo.
+- Nome padronizado.
+- Empresa.
+- Unidade.
+- Setor.
+- Departamento.
+- Nível hierárquico.
+- Área profissional.
+- Atividades descritas.
+- Jornada.
+- Turno.
+- Remuneração.
+- Benefícios.
+- Ano.
+- Fonte.
+
+Pesquisar funções operacionais, administrativas, técnicas, comerciais, logísticas, manutenção, produção, qualidade, engenharia, tecnologia e gestão.
+
+Não converter automaticamente títulos diferentes em cargos equivalentes.
+
+Manter o título original e criar uma classificação padronizada separada.
+
+---
+
+# 10. TURNOS, ESCALAS E JORNADAS
+
+Pesquisar as condições reais da jornada de trabalho.
+
+Registrar:
+
+- Primeiro turno.
+- Segundo turno.
+- Terceiro turno.
+- Turno comercial.
+- Horário administrativo.
+- Turno fixo.
+- Turno rotativo.
+- Escala 5x2.
+- Escala 6x1.
+- Escala 12x36.
+- Escalas especiais.
+- Jornada semanal.
+- Horário de entrada.
+- Horário de saída.
+- Intervalos.
+- Banco de horas.
+- Horas extras.
+- Trabalho aos sábados.
+- Trabalho aos domingos.
+- Feriados.
+- Trocas de turno.
+- Mudanças de escala.
+- Flexibilidade.
+- Plantões.
+
+Distinguir horário oficial, horário relatado e horário efetivamente praticado.
+
+Não assumir que todos os trabalhadores de uma empresa seguem a mesma jornada.
+
+---
+
+# 11. CONDIÇÕES REAIS DE TRABALHO
+
+Pesquisar as experiências relacionadas à execução diária das atividades.
+
+Categorias:
+
+- Ritmo de produção.
+- Metas.
+- Pressão por produtividade.
+- Sobrecarga.
+- Acúmulo de funções.
+- Desvio de função.
+- Dimensionamento de equipes.
+- Falta de funcionários.
+- Equipamentos.
+- Ferramentas.
+- Manutenção.
+- Organização.
+- Limpeza.
+- Temperatura.
+- Ventilação.
+- Ruído.
+- Iluminação.
+- Ergonomia.
+- Espaço físico.
+- Vestiários.
+- Banheiros.
+- Refeitório.
+- Descanso.
+- Uniformes.
+- Equipamentos de proteção.
+- Treinamento.
+- Integração.
+- Segurança.
+- Condições sanitárias.
+
+Registrar experiências positivas e negativas.
+
+Não presumir que uma reclamação representa todos os setores.
+
+---
+
+# 12. GESTÃO, LIDERANÇA E AMBIENTE ORGANIZACIONAL
+
+Pesquisar relatos sobre:
+
+- Supervisores.
+- Encarregados.
+- Coordenadores.
+- Gerentes.
+- Diretores.
+- Recursos Humanos.
+- Comunicação interna.
+- Respeito.
+- Tratamento dos funcionários.
+- Reconhecimento.
+- Feedback.
+- Promoções.
+- Oportunidades internas.
+- Favoritismo alegado.
+- Pressão.
+- Retaliação alegada.
+- Conflitos.
+- Assédio moral relatado.
+- Assédio sexual relatado.
+- Discriminação relatada.
+- Humilhações.
+- Advertências.
+- Punições.
+- Rotatividade.
+- Demissões.
+- Estabilidade.
+- Plano de carreira.
+
+Separar opiniões subjetivas, alegações individuais, denúncias formais e fatos reconhecidos por autoridades.
+
+Não converter uma opinião sobre um supervisor em acusação comprovada contra a empresa.
+
+---
+
+# 13. CONTRATAÇÃO, INTEGRAÇÃO E DESLIGAMENTO
+
+Pesquisar experiências relacionadas ao processo de entrada e saída.
+
+## Contratação
+
+- Processo seletivo.
+- Entrevistas.
+- Exigências.
+- Testes.
+- Exames admissionais.
+- Documentação.
+- Prazo de contratação.
+- Promessas feitas durante a entrevista.
+- Diferenças entre oferta e realidade.
+- Contratação temporária.
+- Efetivação.
+- Experiência inicial.
+
+## Integração
+
+- Treinamento.
+- Acompanhamento.
+- Recepção.
+- Uniformes.
+- Equipamentos.
+- Segurança.
+- Orientação dos gestores.
+
+## Desligamento
+
+- Pedido de demissão.
+- Demissão sem justa causa.
+- Demissão por justa causa.
+- Acordos.
+- Aviso-prévio.
+- Pagamentos rescisórios.
+- Problemas relatados.
+- Recontratação.
+- Estabilidade.
+- Rotatividade.
+
+Não afirmar irregularidade trabalhista apenas com base em relato unilateral.
+
+---
+
+# 14. SAÚDE E SEGURANÇA DO TRABALHO
+
+Pesquisar informações públicas sobre:
+
+- Acidentes de trabalho.
+- Doenças ocupacionais.
+- Afastamentos.
+- CAT.
+- LER/DORT.
+- Transtornos mentais relacionados ao trabalho.
+- Riscos físicos.
+- Riscos químicos.
+- Riscos biológicos.
+- Riscos ergonômicos.
+- Riscos psicossociais.
+- EPIs.
+- Treinamentos.
+- CIPA.
+- Programas de prevenção.
+- Fiscalizações.
+- Autos de infração.
+- Interdições.
+- Embargos.
+- Termos de ajustamento de conduta.
+- Decisões judiciais.
+
+Buscar fontes oficiais e documentos públicos.
+
+Exemplos de fontes:
+
+- Ministério do Trabalho e Emprego.
+- Ministério Público do Trabalho.
+- Tribunal Superior do Trabalho.
+- Tribunais Regionais do Trabalho.
+- Previdência Social.
+- SINAN.
+- DATASUS.
+- Secretarias municipais.
+- Secretarias estaduais.
+- Observatórios de saúde e segurança.
+
+Distinguir dados municipais, estaduais, setoriais e empresariais.
+
+**Um acidente registrado em Joinville não pode ser atribuído a uma empresa específica sem evidência que faça essa ligação.**
+
+---
+
+# 15. PROCESSOS, DENÚNCIAS E FISCALIZAÇÕES
+
+Pesquisar ocorrências públicas relacionadas às empresas.
+
+Fontes prioritárias:
+
+- Ministério Público do Trabalho.
+- Justiça do Trabalho.
+- Tribunais Regionais do Trabalho.
+- Tribunal Superior do Trabalho.
+- Ministério do Trabalho e Emprego.
+- Diário Oficial.
+- Órgãos ambientais e sanitários, quando pertinentes.
+- Órgãos públicos de fiscalização.
+
+Pesquisar assuntos como:
+
+- Assédio moral.
+- Assédio sexual.
+- Discriminação.
+- Trabalho irregular.
+- Descumprimento de obrigações trabalhistas.
+- Jornada.
+- Horas extras.
+- Terceirização.
+- Segurança do trabalho.
+- Acidentes.
+- Condições insalubres.
+- Descumprimento de cotas legais.
+- Trabalho infantil.
+- Trabalho análogo à escravidão.
+- Irregularidades em contratação.
+- Danos coletivos.
+
+## 15.1. Classificação jurídica obrigatória
+
+Cada ocorrência deverá ser classificada corretamente:
+
+1. Relato individual.
+2. Reclamação pública.
+3. Denúncia.
+4. Investigação.
+5. Inquérito civil.
+6. Ação judicial.
+7. Decisão de primeiro grau.
+8. Decisão de segundo grau.
+9. Decisão definitiva.
+10. Acordo.
+11. Termo de ajustamento de conduta.
+12. Arquivamento.
+13. Procedimento encerrado.
+14. Situação processual desconhecida.
+
+Registrar:
+
+- Número do processo, quando público.
+- Órgão responsável.
+- Data.
+- Empresa envolvida.
+- Assunto.
+- Resumo.
+- Resultado.
+- Situação processual.
+- Existência de recurso.
+- Fonte oficial.
+- URL do documento.
+
+Não tratar uma investigação como condenação.
+
+Não tratar uma denúncia como fato comprovado.
+
+Não omitir absolvições, arquivamentos, acordos ou decisões posteriores que alterem a interpretação do caso.
+
+---
+
+# 16. FONTES DE PESQUISA E HIERARQUIA DE CONFIABILIDADE
+
+A pesquisa deverá combinar diferentes tipos de fontes.
+
+## Nível A — Fontes oficiais e documentos primários
+
+- IBGE.
+- Receita Federal.
+- Ministério do Trabalho e Emprego.
+- Ministério Público do Trabalho.
+- Justiça do Trabalho.
+- Diário Oficial.
+- Prefeitura.
+- Secretarias públicas.
+- RAIS.
+- CAGED.
+- SINAN.
+- DATASUS.
+- Dados oficiais de saúde e segurança.
+- Documentos institucionais verificáveis.
+
+## Nível B — Plataformas especializadas
+
+- Indeed.
+- Glassdoor.
+- InfoJobs.
+- Vagas.com.
+- Plataformas de salários.
+- Sites de avaliação profissional.
+
+## Nível C — Relatos públicos espontâneos
+
+- Reddit.
+- Instagram.
+- TikTok.
+- Facebook.
+- X/Twitter.
+- YouTube.
+- Fóruns.
+- Blogs.
+- Comunidades abertas.
+- Comentários públicos.
+
+## Nível D — Notícias e publicações jornalísticas
+
+- Veículos locais.
+- Veículos regionais.
+- Veículos nacionais.
+- Reportagens investigativas.
+- Entrevistas.
+- Notícias sobre condições de trabalho.
+
+## Nível E — Informações institucionais empresariais
+
+- Sites oficiais.
+- Anúncios de vagas.
+- Relatórios anuais.
+- Relatórios de sustentabilidade.
+- Relatórios de recursos humanos.
+- Comunicados.
+- Documentos de benefícios.
+- Materiais de recrutamento.
+
+As fontes institucionais são úteis para identificar benefícios anunciados, mas não comprovam automaticamente que todos os funcionários recebem essas vantagens na prática.
+
+## 16.1. Registro de fontes
+
+Toda informação deverá possuir uma referência rastreável.
+
+Guardar:
+
+- ID da fonte.
+- Nome da fonte.
+- URL.
+- Tipo de fonte.
+- Publicador.
+- Data de publicação.
+- Data da consulta.
+- Data de atualização.
+- Documento ou página consultada.
+- Empresa relacionada.
+- Informação extraída.
+- Limitações.
+- Observações.
+
+Quando possível, conservar uma referência documental ou metadados suficientes para localizar novamente a informação.
+
+Não inventar URLs.
+
+Não citar páginas que não foram efetivamente consultadas.
+
+Não apresentar resultados de pesquisa como se o conteúdo completo da página tivesse sido verificado.
+
+---
+
+# 17. PADRONIZAÇÃO E CLASSIFICAÇÃO DOS DADOS
+
+Cada registro deve ser classificado conforme a natureza da informação.
+
+Categorias obrigatórias:
+
+- Fato oficial documentado.
+- Informação institucional declarada.
+- Avaliação individual.
+- Relato espontâneo.
+- Informação salarial relatada.
+- Benefício relatado.
+- Denúncia.
+- Processo judicial.
+- Decisão judicial.
+- Estatística agregada.
+- Informação histórica.
+- Informação não confirmada.
+- Informação conflitante.
+
+## 17.1. Grau de confiabilidade
+
+Utilizar uma classificação objetiva:
+
+**Muito alto:** documento oficial ou decisão verificável, com identificação e contexto.
+
+**Alto:** fonte primária confiável e informação diretamente documentada.
+
+**Moderado:** relato público identificável, com contexto e data, mas sem confirmação independente.
+
+**Baixo:** publicação isolada, incompleta, sem detalhes suficientes ou com origem limitada.
+
+**Indeterminado:** não há elementos suficientes para avaliar.
+
+O grau de confiança deve ser atribuído ao registro, não à pessoa que publicou.
+
+Uma avaliação de funcionário pode ser autêntica como manifestação individual sem que todas as alegações contidas nela sejam fatos comprovados.
+
+## 17.2. Informações conflitantes
+
+Quando duas fontes apresentarem informações diferentes:
+
+- Manter ambas.
+- Registrar suas respectivas datas.
+- Identificar os contextos.
+- Identificar os diferentes perfis ou unidades.
+- Não escolher arbitrariamente uma versão.
+- Não calcular médias com universos incompatíveis.
+- Explicar a divergência.
+
+---
+
+# 18. ESTRUTURA TÉCNICA DA BASE DE DADOS
+
+A base deverá ser organizada em arquivos independentes.
+
+Utilizar JSON UTF-8, com estrutura consistente, identificadores estáveis e referências cruzadas.
+
+Não colocar tudo em um único JSON gigante.
+
+## 18.1. Estrutura de diretórios
+
+Criar a seguinte organização:
+
+Empregometro/
+
+├── README.txt
+
+├── MANIFEST.json
+
+├── DOCUMENTACAO_GERAL.md
+
+├── DOCUMENTACAO_ESQUEMA.md
+
+├── CHANGELOG.md
+
+├── CHECKLIST_VALIDACAO.md
+
+├── dados/
+
+│   ├── empresas.json
+
+│   ├── unidades.json
+
+│   ├── avaliacoes.json
+
+│   ├── relatos_redes_sociais.json
+
+│   ├── salarios.json
+
+│   ├── cargos.json
+
+│   ├── setores.json
+
+│   ├── turnos_escalas.json
+
+│   ├── beneficios.json
+
+│   ├── vantagens_internas.json
+
+│   ├── condicoes_trabalho.json
+
+│   ├── gestao_lideranca.json
+
+│   ├── contratacao_desligamento.json
+
+│   ├── denuncias_ocorrencias.json
+
+│   ├── processos_fiscalizacoes.json
+
+│   ├── saude_seguranca.json
+
+│   ├── indicadores_municipais.json
+
+│   ├── evolucao_historica.json
+
+│   ├── comparativos.json
+
+│   ├── estatisticas.json
+
+│   ├── fontes.json
+
+│   └── classificacoes.json
+
+├── esquemas/
+
+│   ├── schema_empresa.json
+
+│   ├── schema_unidade.json
+
+│   ├── schema_avaliacao.json
+
+│   ├── schema_relato.json
+
+│   ├── schema_salario.json
+
+│   ├── schema_beneficio.json
+
+│   ├── schema_ocorrencia.json
+
+│   ├── schema_processo.json
+
+│   ├── schema_indicador.json
+
+│   └── schema_fonte.json
+
+├── planilhas/
+
+│   ├── base_empregometro.xlsx
+
+│   ├── empresas.csv
+
+│   ├── avaliacoes.csv
+
+│   ├── salarios.csv
+
+│   └── beneficios.csv
+
+├── inteligencia/
+
+│   ├── panorama_joinville.md
+
+│   ├── analise_empresas.md
+
+│   ├── analise_salarial.md
+
+│   ├── analise_beneficios.md
+
+│   ├── analise_condicoes_trabalho.md
+
+│   ├── analise_saude_seguranca.md
+
+│   ├── analise_historica.md
+
+│   └── lacunas_de_pesquisa.md
+
+├── auditoria/
+
+│   ├── fontes_consultadas.json
+
+│   ├── registros_sem_confirmacao.json
+
+│   ├── divergencias.json
+
+│   ├── duplicidades.json
+
+│   └── relatorio_qualidade.md
+
+└── exportacao/
+
+    └── ZIP final com a estrutura completa
+
+## 18.2. Identificadores
+
+Criar identificadores únicos e estáveis.
+
+Exemplos:
+
+- EMP-000001.
+- UNI-000001.
+- AVA-000001.
+- REL-000001.
+- SAL-000001.
+- BEN-000001.
+- VAN-000001.
+- PROC-000001.
+- FON-000001.
+- IND-000001.
+
+Não reutilizar identificadores.
+
+Não criar identificadores diferentes para o mesmo registro apenas porque ele aparece em outra planilha.
+
+---
+
+# 19. CAMPOS OBRIGATÓRIOS DOS PRINCIPAIS JSON
+
+## 19.1. empresas.json
+
+Campos:
+
+- company_id.
+- nome_comercial.
+- razao_social.
+- nomes_anteriores.
+- marcas.
+- cnpj.
+- setor.
+- cnae.
+- municipio.
+- estado.
+- pais.
+- endereco_principal.
+- site.
+- grupo_economico.
+- ano_fundacao.
+- porte.
+- numero_funcionarios.
+- ano_referencia_funcionarios.
+- situacao_cadastral.
+- status_validacao.
+- fontes.
+- observacoes.
+- data_atualizacao.
+
+## 19.2. unidades.json
+
+- unit_id.
+- company_id.
+- nome_unidade.
+- tipo_unidade.
+- endereco.
+- municipio.
+- estado.
+- cnpj_filial.
+- setores_existentes.
+- situacao.
+- periodo_de_operacao.
+- fontes.
+
+## 19.3. avaliacoes.json
+
+- review_id.
+- company_id.
+- unit_id.
+- plataforma.
+- cargo.
+- setor.
+- departamento.
+- turno.
+- situacao_funcionario.
+- periodo_trabalhado.
+- data_publicacao.
+- ano_referencia.
+- nota_geral.
+- escala_nota.
+- titulo.
+- resumo.
+- pontos_positivos.
+- pontos_negativos.
+- salario_mencionado.
+- beneficios_mencionados.
+- jornada_mencionada.
+- condicoes_trabalho.
+- temas.
+- url_original.
+- fonte_id.
+- confiabilidade.
+- verificacao.
+- data_coleta.
+
+## 19.4. relatos_redes_sociais.json
+
+- report_id.
+- company_id.
+- unit_id.
+- plataforma.
+- tipo_publicacao.
+- url.
+- data_publicacao.
+- data_coleta.
+- cargo.
+- setor.
+- turno.
+- resumo.
+- informacoes_extraidas.
+- beneficios_mencionados.
+- salario_mencionado.
+- condicoes_relatas.
+- sentimento.
+- temas.
+- verificacao.
+- confiabilidade.
+- fonte_id.
+
+## 19.5. salarios.json
+
+- salary_id.
+- company_id.
+- unit_id.
+- cargo.
+- setor.
+- turno.
+- regime_contratacao.
+- salario_base.
+- salario_bruto.
+- salario_liquido.
+- valor_hora.
+- remuneracao_total.
+- moeda.
+- periodicidade.
+- adicionais.
+- horas_extras.
+- comissoes.
+- gratificacoes.
+- premios.
+- PLR_PPR.
+- ano_referencia.
+- data_publicacao.
+- fonte_id.
+- tipo_evidencia.
+- quantidade_de_relatos.
+- confiabilidade.
+
+## 19.6. beneficios.json
+
+- benefit_id.
+- company_id.
+- unit_id.
+- nome.
+- categoria.
+- descricao.
+- formal_ou_informal.
+- valor.
+- moeda.
+- periodicidade.
+- elegibilidade.
+- cargos_contemplados.
+- setores_contemplados.
+- turnos_contemplados.
+- ano_inicio.
+- ano_fim.
+- situacao_atual.
+- fonte_id.
+- tipo_evidencia.
+- confiabilidade.
+
+## 19.7. vantagens_internas.json
+
+Registrar vantagens espontaneamente mencionadas pelos trabalhadores que não se enquadram necessariamente nos benefícios formais.
+
+Campos:
+
+- advantage_id.
+- company_id.
+- unit_id.
+- nome.
+- descricao.
+- categoria.
+- valor_estimado, somente quando houver base documental.
+- periodicidade.
+- condições_de_acesso.
+- cargo.
+- setor.
+- turno.
+- ano.
+- fonte_id.
+- tipo_evidencia.
+- confiabilidade.
+
+## 19.8. processos_fiscalizacoes.json
+
+- process_id.
+- company_id.
+- razao_social.
+- cnpj, quando disponível.
+- orgao.
+- tribunal.
+- numero_processo.
+- tipo_procedimento.
+- assunto.
+- resumo.
+- data_inicio.
+- data_decisao.
+- resultado.
+- situacao_processual.
+- recurso.
+- transito_em_julgado.
+- valor_multa_ou_indenizacao.
+- moeda.
+- documento_oficial.
+- url.
+- fonte_id.
+- data_consulta.
+
+## 19.9. indicadores_municipais.json
+
+- indicator_id.
+- municipio.
+- estado.
+- ano.
+- indicador.
+- valor.
+- unidade.
+- metodologia.
+- abrangencia.
+- fonte_id.
+- observacoes.
+
+## 19.10. fontes.json
+
+- source_id.
+- titulo.
+- tipo.
+- publicador.
+- url.
+- data_publicacao.
+- data_atualizacao.
+- data_consulta.
+- empresa_relacionada.
+- registro_relacionado.
+- trecho_ou_resumo.
+- limitacoes.
+- status_validacao.
+
+Todos os arquivos deverão possuir documentação de campos, tipos de dados e regras de preenchimento.
+
+---
+
+# 20. ANÁLISES E INTELIGÊNCIA DE DADOS
+
+Não basta armazenar registros. A base deverá permitir análises.
+
+Construir relatórios separados, sempre respeitando a quantidade e a qualidade das evidências.
+
+## 20.1. Análise por empresa
+
+- Quantidade de avaliações.
+- Distribuição das notas.
+- Principais elogios.
+- Principais reclamações.
+- Salários encontrados.
+- Benefícios encontrados.
+- Cargos mais mencionados.
+- Setores mais mencionados.
+- Turnos mais mencionados.
+- Problemas recorrentes.
+- Vantagens internas.
+- Histórico de mudanças.
+
+## 20.2. Análise salarial
+
+Comparar:
+
+- Mesmo cargo em empresas diferentes.
+- Mesmo cargo em períodos diferentes.
+- Diferentes turnos.
+- Diferentes unidades.
+- Diferentes regimes de contratação.
+
+Apresentar quantidade de registros, período, faixa, mediana e limitações quando os dados permitirem.
+
+Não produzir estatísticas confiáveis a partir de amostras insuficientes.
+
+## 20.3. Análise de benefícios
+
+Comparar os pacotes de benefícios e as vantagens internas.
+
+Distinguir:
+
+- Benefícios oficialmente anunciados.
+- Benefícios confirmados documentalmente.
+- Benefícios relatados por funcionários.
+- Vantagens informais.
+- Benefícios históricos.
+- Benefícios cuja continuidade não foi confirmada.
+
+## 20.4. Análise histórica
+
+Identificar mudanças documentadas ao longo dos anos.
+
+Exemplos:
+
+- Aumento ou redução salarial.
+- Alteração de benefícios.
+- Mudança de jornada.
+- Mudança de gestão.
+- Alteração nas condições físicas.
+- Mudança no volume de reclamações.
+- Alteração de política interna.
+- Mudança na estrutura de contratação.
+
+Não afirmar causalidade sem evidência.
+
+## 20.5. Comparativos entre empresas
+
+Permitir comparar empresas por:
+
+- Remuneração.
+- Benefícios.
+- Ambiente.
+- Jornada.
+- Oportunidades.
+- Gestão.
+- Segurança.
+- Estabilidade.
+- Satisfação.
+
+Todo comparativo deve informar a amostra, o período e a fonte.
+
+Não criar um ranking geral de melhores e piores empresas sem metodologia e cobertura suficientes.
+
+---
+
+# 21. INDICADORES E ESTATÍSTICAS
+
+Criar indicadores derivados apenas de dados existentes.
+
+Exemplos:
+
+- Quantidade de empresas cadastradas.
+- Quantidade de empresas efetivamente pesquisadas.
+- Quantidade de avaliações.
+- Quantidade de relatos.
+- Quantidade de registros salariais.
+- Quantidade de benefícios identificados.
+- Quantidade de processos públicos.
+- Distribuição anual de avaliações.
+- Distribuição por setor.
+- Distribuição por cargo.
+- Distribuição por turno.
+- Percentual de registros com fonte.
+- Percentual de registros com data.
+- Percentual de registros verificados.
+- Cobertura histórica por empresa.
+
+Toda estatística deverá informar:
+
+- Fórmula.
+- Universo analisado.
+- Período.
+- Quantidade de registros.
+- Exclusões.
+- Limitações.
+
+Não apresentar quantidade de publicações como quantidade de trabalhadores diferentes.
+
+Não presumir que avaliações são independentes entre si.
+
+---
+
+# 22. REGRAS DE PROTEÇÃO, PRIVACIDADE E INTEGRIDADE
+
+O Empregômetro deverá funcionar como uma plataforma de transparência trabalhista, não como mecanismo de exposição pessoal.
+
+Na pesquisa:
+
+- Não tentar identificar autores anônimos.
+- Não coletar senhas, documentos pessoais ou contatos privados.
+- Não armazenar dados sensíveis desnecessários.
+- Não acessar conteúdo privado ou restrito.
+- Não contornar mecanismos de autenticação.
+- Não publicar informações pessoais de funcionários.
+- Não associar acusações a pessoas físicas sem fundamento público e necessidade legítima.
+- Não reproduzir integralmente conteúdos protegidos por direitos autorais.
+- Preferir resumos fiéis e referências às fontes originais.
+
+A arquitetura futura deverá observar a LGPD, incluindo finalidade, necessidade, transparência, segurança e direitos dos titulares.
+
+Separar identidade de usuário, quando existir, dos dados públicos de avaliação.
+
+O anonimato público não significa ausência de controles internos de segurança e prevenção de abuso.
+
+---
+
+# 23. REGRAS CONTRA DADOS FICTÍCIOS E ERROS
+
+Estas regras são obrigatórias e não podem ser flexibilizadas.
+
+1. Não inventar empresas.
+2. Não inventar avaliações.
+3. Não inventar nomes de funcionários.
+4. Não inventar salários.
+5. Não inventar benefícios.
+6. Não inventar horários.
+7. Não inventar processos.
+8. Não inventar números de CNPJ.
+9. Não inventar URLs.
+10. Não inventar datas.
+11. Não inventar notas.
+12. Não inventar quantidade de funcionários.
+13. Não preencher campos desconhecidos por estimativa.
+14. Não apresentar informações institucionais como experiência comprovada de funcionários.
+15. Não transformar relatos em fatos jurídicos.
+16. Não atribuir indicadores municipais a empresas.
+17. Não misturar unidades diferentes.
+18. Não misturar perfis empresariais sem validar sua identidade.
+19. Não duplicar relatos.
+20. Não ocultar divergências.
+21. Não apresentar informação antiga como atual.
+22. Não produzir análises sem amostra suficiente.
+
+Usar `null`, listas vazias e campos de status quando não houver informação.
+
+O campo de ausência deverá explicar o motivo sempre que possível:
+
+- Não pesquisado.
+- Não encontrado.
+- Não informado pela fonte.
+- Não confirmado.
+- Informação conflitante.
+- Acesso indisponível.
+- Fonte removida.
+- Informação fora do período.
+
+---
+
+# 24. PLANILHA EXCEL
+
+Criar uma planilha completa, organizada e utilizável.
+
+Arquivo:
+
+`base_empregometro.xlsx`
+
+Abas obrigatórias:
+
+1. Empresas.
+2. Unidades.
+3. Avaliações.
+4. Relatos_Redes_Sociais.
+5. Salários.
+6. Cargos.
+7. Setores.
+8. Turnos_Escalas.
+9. Benefícios.
+10. Vantagens_Internas.
+11. Condições_Trabalho.
+12. Gestão_Liderança.
+13. Contratação_Desligamento.
+14. Denúncias_Ocorrências.
+15. Processos_Fiscalizações.
+16. Saúde_Segurança.
+17. Indicadores_Municipais.
+18. Evolução_Histórica.
+19. Comparativos.
+20. Estatísticas.
+21. Fontes.
+22. Classificações.
+
+Requisitos:
+
+- Cabeçalhos claros.
+- Filtros.
+- Primeira linha congelada.
+- Largura de colunas adequada.
+- Datas em formato padronizado.
+- Valores monetários identificados.
+- Links clicáveis.
+- Identificadores de referência.
+- Uma linha por registro.
+- Sem células mescladas desnecessárias.
+- Sem duplicação artificial.
+- Sem fórmulas que alterem os dados originais.
+
+A planilha deverá ser uma representação tabular dos JSON, não uma base independente com informações diferentes.
+
+---
+
+# 25. DOCUMENTAÇÃO E README
+
+## README.txt
+
+Deve explicar:
+
+- O que é o Empregômetro.
+- Objetivo desta base.
+- Região pesquisada.
+- Período.
+- Quantidade de empresas candidatas.
+- Quantidade de empresas efetivamente pesquisadas.
+- Quantidade de avaliações.
+- Quantidade de relatos.
+- Quantidade de registros salariais.
+- Quantidade de benefícios.
+- Quantidade de processos.
+- Arquivos incluídos.
+- Como utilizar os arquivos.
+- Limitações.
+- Data da última atualização.
+- Avisos sobre confiabilidade.
+
+## DOCUMENTACAO_GERAL.md
+
+Explicar a metodologia de pesquisa, fontes, critérios, classificação e interpretação.
+
+## DOCUMENTACAO_ESQUEMA.md
+
+Documentar detalhadamente cada JSON, seus campos, tipos, relacionamentos e regras de preenchimento.
+
+## CHANGELOG.md
+
+Registrar as mudanças realizadas em cada versão.
+
+## MANIFEST.json
+
+Registrar:
+
+- Nome do projeto.
+- Versão.
+- Data de geração.
+- Região.
+- Período.
+- Arquivos.
+- Quantidade de registros por arquivo.
+- Formato.
+- Codificação.
+- Relações entre arquivos.
+- Status de validação.
+
+## CHECKLIST_VALIDACAO.md
+
+Registrar quais verificações foram concluídas e quais permanecem pendentes.
+
+---
+
+# 26. INTEGRAÇÃO COM GOOGLE AI STUDIO
+
+Os arquivos deverão ser preparados para serem utilizados como fonte de dados no desenvolvimento do Empregômetro.
+
+Requisitos:
+
+- JSON válido.
+- UTF-8.
+- Estrutura consistente.
+- Identificadores únicos.
+- Referências cruzadas.
+- Campos documentados.
+- Datas padronizadas em ISO 8601.
+- Valores numéricos em formato numérico.
+- Valores monetários acompanhados de moeda.
+- Ausência de dados representada corretamente.
+- Arquivos separados por domínio.
+- Nenhuma dependência de um único arquivo gigante.
+
+Criar também um arquivo `PROMPT_IMPORTACAO_AI_STUDIO.md`, contendo instruções para outra IA:
+
+1. Examinar todos os arquivos.
+2. Identificar a estrutura de cada conjunto.
+3. Reconhecer os relacionamentos.
+4. Importar os registros.
+5. Validar identificadores.
+6. Evitar duplicações.
+7. Preservar fontes e datas.
+8. Não transformar relatos em fatos comprovados.
+9. Não descartar registros históricos.
+10. Manter a possibilidade de expansão nacional.
+
+Se a aplicação utilizar banco de dados, documentar uma proposta de mapeamento das entidades e relacionamentos.
+
+---
+
+# 27. METODOLOGIA DE EXECUÇÃO DA PESQUISA
+
+Executar o trabalho em etapas.
+
+## FASE 1 — Preparação
+
+1. Examinar o escopo.
+2. Identificar as fontes disponíveis.
+3. Preparar os esquemas JSON.
+4. Preparar o catálogo de empresas candidatas.
+5. Definir identificadores.
+6. Definir critérios de validação.
+7. Preparar o registro de fontes.
+
+## FASE 2 — Identificação das empresas
+
+1. Pesquisar as 23 empresas candidatas.
+2. Confirmar identidade jurídica.
+3. Identificar unidades em Joinville.
+4. Verificar setores.
+5. Pesquisar nomes anteriores e marcas.
+6. Identificar grupos econômicos.
+7. Registrar informações não confirmadas.
+8. Buscar outras empresas relevantes se necessário para atingir pelo menos 20 efetivamente pesquisadas.
+
+## FASE 3 — Pesquisa de avaliações
+
+Para cada empresa:
+
+1. Consultar Indeed.
+2. Consultar Glassdoor.
+3. Consultar InfoJobs.
+4. Consultar outras plataformas disponíveis.
+5. Pesquisar relatos por cargo.
+6. Pesquisar relatos por setor.
+7. Pesquisar relatos por turno.
+8. Recuperar registros históricos.
+9. Registrar avaliações positivas e negativas.
+10. Identificar possíveis duplicações.
+
+## FASE 4 — Pesquisa de redes sociais
+
+Para cada empresa:
+
+1. Pesquisar Instagram.
+2. Pesquisar TikTok.
+3. Pesquisar Facebook.
+4. Pesquisar X.
+5. Pesquisar Reddit.
+6. Pesquisar YouTube.
+7. Pesquisar fóruns.
+8. Pesquisar comunidades abertas.
+9. Registrar publicações relevantes.
+10. Extrair informações de salários, benefícios, condições e experiências.
+
+## FASE 5 — Remuneração e benefícios
+
+Pesquisar por empresa e cargo:
+
+1. Salários.
+2. Adicionais.
+3. Gratificações.
+4. Horas extras.
+5. PLR/PPR.
+6. Benefícios formais.
+7. Benefícios informais.
+8. Vantagens internas.
+9. Alimentação.
+10. Transporte.
+11. Facilidades e práticas internas.
+
+## FASE 6 — Processos e fiscalização
+
+1. Pesquisar MPT.
+2. Pesquisar Justiça do Trabalho.
+3. Pesquisar TST.
+4. Pesquisar TRT da região.
+5. Pesquisar Ministério do Trabalho.
+6. Pesquisar documentos oficiais.
+7. Registrar processos.
+8. Atualizar o status processual.
+9. Distinguir denúncias, investigações e decisões.
+
+## FASE 7 — Indicadores municipais
+
+Pesquisar dados de Joinville relacionados a:
+
+- Emprego formal.
+- Admissões.
+- Desligamentos.
+- Salários.
+- Acidentes.
+- Afastamentos.
+- Doenças relacionadas ao trabalho.
+- Saúde ocupacional.
+- Estrutura econômica.
+- Distribuição setorial.
+
+Preservar a abrangência geográfica e metodológica de cada indicador.
+
+## FASE 8 — Análise histórica
+
+1. Organizar registros por ano.
+2. Identificar mudanças.
+3. Comparar salários.
+4. Comparar benefícios.
+5. Comparar jornadas.
+6. Comparar experiências.
+7. Identificar padrões recorrentes.
+8. Registrar lacunas.
+9. Produzir relatórios históricos.
+
+## FASE 9 — Organização e exportação
+
+1. Gerar os JSON.
+2. Validar os esquemas.
+3. Gerar a planilha.
+4. Gerar os relatórios.
+5. Gerar o README.
+6. Gerar a documentação.
+7. Gerar o manifesto.
+8. Gerar o checklist.
+9. Conferir referências.
+10. Criar o ZIP.
+
+## FASE 10 — Auditoria final
+
+Executar verificações automáticas:
+
+- JSON válido.
+- Identificadores únicos.
+- Referências existentes.
+- Fontes identificadas.
+- Datas válidas.
+- Campos obrigatórios.
+- Duplicações.
+- Valores incompatíveis.
+- Registros sem fonte.
+- Registros sem data.
+- Registros sem validação.
+- Divergências.
+- Consistência entre planilha e JSON.
+- Integridade do ZIP.
+
+Não considerar a tarefa concluída enquanto os arquivos não tiverem sido efetivamente gerados e testados.
+
+---
+
+# 28. FONTES E PESQUISAS JÁ IDENTIFICADAS PARA COMEÇAR
+
+A pesquisa anterior já identificou algumas referências que deverão ser revisitadas, verificadas e ampliadas.
+
+Não presumir que uma página continua atualizada apenas porque foi encontrada anteriormente.
+
+## Empresas e avaliações
+
+**Whirlpool – Indeed**
+
+https://br.indeed.com/cmp/Whirlpool-Corporation/reviews?fcountry=BR&floc=Joinville%2C+SC
+
+https://br.indeed.com/cmp/Whirlpool-Corporation/locations/SC/Joinville
+
+**Döhler – Indeed**
+
+https://br.indeed.com/cmp/Dohler-S.a/reviews?fcountry=BR&floc=Joinville%2C+SC
+
+https://br.indeed.com/cmp/D%C3%B6hler-Group/reviews?fcountry=BR&floc=Joinville%2C+SC
+
+**Schulz – Indeed**
+
+https://br.indeed.com/cmp/Schulz-S.a/reviews?fcountry=BR&floc=Joinville%2C+SC
+
+https://br.indeed.com/cmp/Schulz-S-A/reviews?fcountry=BR&floc=Joinville%2C+SC
+
+**Tupy – Indeed**
+
+https://br.indeed.com/cmp/Tupy-Sa/reviews?fcountry=BR&floc=Joinville%2C+SC
+
+https://br.indeed.com/cmp/Tupy/reviews?fcountry=BR&floc=Joinville%2C+SC
+
+## Ministério Público do Trabalho
+
+**Futura Despachos Aduaneiros – caso divulgado em 28/09/2026**
+
+https://prt12.mpt.mp.br/procuradorias/prt-florianopolis/1904-empresa-de-joinville-e-condenada-em-acao-do-mpt-por-assedio-moral-e-sexual-no-ambiente-de-trabalho
+
+**Orbenk – cota de aprendizagem**
+
+https://prt12.mpt.mp.br/procuradorias/ptm-joinville/1567-empresa-de-limpeza-de-sc-e-condenada-em-r-1-mi-por-descumprir-cota-de-aprendizagem
+
+## Dados municipais
+
+**Joinville Cidade em Dados 2024 – Desenvolvimento Econômico**
+
+https://www.joinville.sc.gov.br/wp-content/uploads/2024/07/Joinville-Cidade-em-Dados-2024-%E2%80%93-Desenvolvimento-Economico.pdf
+
+**Joinville Cidade em Dados 2025 – Desenvolvimento Econômico**
+
+https://www.joinville.sc.gov.br/wp-content/uploads/2025/12/Joinville-Cidade-em-Dados-2025-%E2%80%93-Desenvolvimento-Economico.pdf
+
+**Plano Municipal de Saúde 2026–2029**
+
+https://www.joinville.sc.gov.br/wp-content/uploads/2025/06/Plano-Municipal-de-Saude-de-Joinville-2026-2029-Versao-Preliminar-Parte-1.pdf
+
+**Conselho Municipal de Saúde – ata de 30/03/2026**
+
+https://www.joinville.sc.gov.br/wp-content/uploads/2026/05/Ata-CMS-30-03-2026-SEI-29306354-no-380-assembleia-ordinaria.pdf
+
+**Observatório Sebrae**
+
+https://observatorio.sebrae.com.br/profile/geo/joinville
+
+**Portal Joinville Cidade em Dados**
+
+https://www.joinville.sc.gov.br/publicacoes/joinville-cidade-em-dados/
+
+Essas referências são pontos de partida. A IA deverá verificar o conteúdo, a data, a disponibilidade e a pertinência de cada fonte.
+
+Não considerar os registros anteriormente identificados como uma pesquisa histórica completa.
+
+---
+
+# 29. RELATÓRIOS DE RESULTADO
+
+Ao final, produzir um relatório geral de Joinville.
+
+O relatório deverá conter:
+
+1. Resumo da pesquisa.
+2. Empresas identificadas.
+3. Empresas efetivamente pesquisadas.
+4. Empresas sem avaliações localizadas.
+5. Quantidade de avaliações.
+6. Quantidade de relatos em redes sociais.
+7. Quantidade de registros salariais.
+8. Benefícios identificados.
+9. Vantagens internas identificadas.
+10. Processos e fiscalizações encontrados.
+11. Indicadores municipais.
+12. Cobertura histórica.
+13. Principais tendências.
+14. Informações conflitantes.
+15. Lacunas de pesquisa.
+16. Fontes utilizadas.
+17. Limitações metodológicas.
+
+Incluir um quadro de cobertura por empresa e ano.
+
+Exemplo de estrutura:
+
+| Empresa | 2016–2018 | 2019–2021 | 2022–2024 | 2025–2026 |
+|---|---|---|---|---|
+| Empresa A | Encontrado / Não encontrado | ... | ... | ... |
+| Empresa B | ... | ... | ... | ... |
+
+O quadro deverá refletir a pesquisa real, nunca ser preenchido por suposição.
+
+---
+
+# 30. CONDIÇÕES DE CONCLUSÃO DO TRABALHO
+
+A tarefa só poderá ser declarada concluída quando:
+
+- Pelo menos 20 empresas tiverem sido efetivamente pesquisadas.
+- A identidade e a localização das empresas estiverem documentadas conforme a disponibilidade.
+- As fontes estiverem registradas.
+- As avaliações estiverem separadas por empresa e período.
+- Os relatos de redes sociais estiverem organizados.
+- Os salários encontrados estiverem estruturados.
+- Os benefícios formais e informais estiverem identificados.
+- As informações sobre cargos, setores e turnos estiverem organizadas.
+- Os processos e fiscalizações estiverem classificados corretamente.
+- Os indicadores municipais estiverem separados dos dados empresariais.
+- O histórico estiver organizado entre 2016 e 2026.
+- Os arquivos JSON forem válidos.
+- A planilha Excel estiver criada.
+- A documentação estiver completa.
+- O README estiver criado.
+- O manifesto estiver atualizado.
+- O ZIP estiver criado e testado.
+
+Se alguma etapa não puder ser concluída, registrar objetivamente:
+
+- O que foi tentado.
+- O que foi encontrado.
+- O que não foi encontrado.
+- Qual limitação impediu a conclusão.
+- Quais arquivos foram gerados.
+- Quais arquivos ainda faltam.
+
+Não declarar que um arquivo foi criado se ele não existir.
+
+Não declarar que um registro foi verificado se a fonte não foi consultada.
+
+Não interromper a execução apenas porque uma fonte não apresenta resultados. Continuar nas demais fontes e registrar a lacuna.
+
+Se houver limitação de tempo, tamanho de contexto ou capacidade de processamento, trabalhar em lotes, salvar resultados intermediários e manter um manifesto de progresso para retomar exatamente do ponto interrompido.
+
+Não substituir a pesquisa por uma explicação de como a pesquisa poderia ser feita.
+
+**EXECUTE O TRABALHO.**
+
+O objetivo final é entregar uma base real, documentada, auditável, historicamente organizada e pronta para alimentar o Empregômetro.

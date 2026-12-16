@@ -1,0 +1,823 @@
+{
+  "entities": {
+    "Company": {
+      "title": "Company",
+      "description": "Passive public profile of a Brazilian employer evaluated by workers. Companies do not have accounts or reply permissions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "cnpj": { "type": "string", "maxLength": 18 },
+        "websiteUrl": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected"] },
+        "logoUrl": { "type": "string", "maxLength": 400 },
+        "badgeBgColor": { "type": "string", "maxLength": 80 },
+        "state": {
+          "type": "string",
+          "enum": [
+            "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO",
+            "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI",
+            "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+          ]
+        },
+        "cityName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "cityIbgeId": { "type": "string", "maxLength": 20 },
+        "regionScope": { "type": "string", "enum": ["joinville", "regiao_de_joinville", "nacional"] },
+        "segment": {
+          "type": "string",
+          "enum": [
+            "Tecnologia", "Financeiro", "Logística", "Varejo & E-Commerce",
+            "Saúde", "Indústria & Energia", "Serviços", "Educação", "Agronegócio", "Construção & Engenharia"
+          ]
+        },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "verifiedStatus": { "type": "boolean" },
+        "overallRating": { "type": "number" },
+        "ratingsCount": { "type": "number" },
+        "recommendationPercentage": { "type": "number" },
+        "isSeedCatalog": { "type": "boolean" },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "businessGroupId": { "type": "string", "maxLength": 128 },
+        "commercialName": { "type": "string", "maxLength": 140 },
+        "operatingCountry": { "type": "string", "maxLength": 80 },
+        "economicSector": { "type": "string", "maxLength": 120 },
+        "economicSegments": { "type": "array", "maxItems": 20 },
+        "economicSpecialty": { "type": "string", "maxLength": 160 },
+        "cnaes": { "type": "array", "maxItems": 25 },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "confirmado_fonte_oficial",
+            "confirmado_registro_publico",
+            "confirmado_fontes_independentes",
+            "parcialmente_confirmado",
+            "pendente_verificacao",
+            "informacao_historica",
+            "informacao_divergente"
+          ]
+        },
+        "sourceIds": { "type": "array", "maxItems": 30 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "status", "state", "cityName", "segment", "description", "createdBy", "createdAt"]
+    },
+    "BusinessGroup": {
+      "title": "BusinessGroup",
+      "description": "National or multinational corporate group aggregating legal companies, commercial brands, and physical establishments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "officialName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "tradeName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "institutionalDescription": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "historySummary": { "type": "string", "maxLength": 2000 },
+        "originCountry": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "operatingCountries": { "type": "array", "maxItems": 50 },
+        "officialWebsite": { "type": "string", "maxLength": 300 },
+        "officialLogoUrl": { "type": "string", "maxLength": 400 },
+        "logoSourceUrl": { "type": "string", "maxLength": 400 },
+        "logoConsultedAt": { "type": "string", "maxLength": 40 },
+        "logoPending": { "type": "boolean" },
+        "economicSectors": { "type": "array", "maxItems": 20 },
+        "segments": { "type": "array", "maxItems": 40 },
+        "mainProductsOrServices": { "type": "array", "maxItems": 40 },
+        "foundedDate": { "type": "string", "maxLength": 60 },
+        "operationalStatus": {
+          "type": "string",
+          "enum": ["ativo", "em_reestruturacao", "incorporado", "encerrado", "pendente_verificacao"]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "confirmado_fonte_oficial",
+            "confirmado_registro_publico",
+            "confirmado_fontes_independentes",
+            "parcialmente_confirmado",
+            "pendente_verificacao",
+            "informacao_historica",
+            "informacao_divergente"
+          ]
+        },
+        "sourceIds": { "type": "array", "maxItems": 30 },
+        "lastVerifiedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "slug", "officialName", "tradeName", "institutionalDescription",
+        "originCountry", "operatingCountries", "economicSectors", "segments",
+        "operationalStatus", "verificationStatus", "sourceIds", "lastVerifiedAt", "createdAt"
+      ]
+    },
+    "Brand": {
+      "title": "Brand",
+      "description": "Commercial brand linked to a business group or operating company without conflating ownership or licensing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "logoUrl": { "type": "string", "maxLength": 400 },
+        "logoSourceUrl": { "type": "string", "maxLength": 400 },
+        "logoConsultedAt": { "type": "string", "maxLength": 40 },
+        "logoPending": { "type": "boolean" },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "businessGroupId": { "type": "string", "maxLength": 128 },
+        "ownerCompanyId": { "type": "string", "maxLength": 128 },
+        "operatingCompanyIds": { "type": "array", "maxItems": 30 },
+        "segment": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "economicTaxonomy": { "type": "object" },
+        "productsOrServices": { "type": "array", "maxItems": 30 },
+        "officialWebsite": { "type": "string", "maxLength": 300 },
+        "operatingCountries": { "type": "array", "maxItems": 50 },
+        "status": {
+          "type": "string",
+          "enum": ["ativa", "descontinuada", "licenciada", "pendente_verificacao"]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "confirmado_fonte_oficial",
+            "confirmado_registro_publico",
+            "confirmado_fontes_independentes",
+            "parcialmente_confirmado",
+            "pendente_verificacao",
+            "informacao_historica",
+            "informacao_divergente"
+          ]
+        },
+        "sourceIds": { "type": "array", "maxItems": 30 },
+        "lastVerifiedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "slug", "name", "description", "segment", "productsOrServices",
+        "operatingCountries", "status", "verificationStatus", "sourceIds", "lastVerifiedAt", "createdAt"
+      ]
+    },
+    "Establishment": {
+      "title": "Establishment",
+      "description": "Physical operating unit (factory, store, office, DC, R&D center, clinic, service post) linked to a legal company and group.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 180, "pattern": "^[a-z0-9\\-]+$" },
+        "unitName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "businessGroupId": { "type": "string", "maxLength": 128 },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandIds": { "type": "array", "maxItems": 20 },
+        "primaryBrandId": { "type": "string", "maxLength": 128 },
+        "relationshipType": {
+          "type": "string",
+          "enum": [
+            "propria", "franquia", "revendedor", "distribuidor",
+            "concessionario", "parceiro_comercial", "operador_independente", "terceirizada"
+          ]
+        },
+        "categoryGroup": {
+          "type": "string",
+          "enum": [
+            "industrial", "comercial", "administrativo", "logistica",
+            "tecnologia_pesquisa", "servicos", "saude_educacao", "outro"
+          ]
+        },
+        "establishmentType": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "secondaryTypes": { "type": "array", "maxItems": 15 },
+        "primaryActivityId": { "type": "string", "maxLength": 128 },
+        "secondaryActivityIds": { "type": "array", "maxItems": 25 },
+        "economicTaxonomy": { "type": "object" },
+        "cnaes": { "type": "array", "maxItems": 25 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 5 },
+        "state": {
+          "type": "string",
+          "enum": [
+            "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO",
+            "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI",
+            "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+          ]
+        },
+        "city": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "cityIbgeId": { "type": "string", "maxLength": 20 },
+        "neighborhood": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 300 },
+        "postalCode": { "type": "string", "maxLength": 20 },
+        "coordinates": { "type": "object" },
+        "locationAccuracy": { "type": "string", "enum": ["exata", "aproximada", "pendente"] },
+        "publicPhone": { "type": "string", "maxLength": 40 },
+        "officialUrl": { "type": "string", "maxLength": 300 },
+        "operationalStatus": {
+          "type": "string",
+          "enum": [
+            "ativo", "em_implantacao", "temporariamente_fechado",
+            "encerrado", "desativado", "situacao_desconhecida", "pendente_confirmacao"
+          ]
+        },
+        "openedAt": { "type": "string", "maxLength": 40 },
+        "closedAt": { "type": "string", "maxLength": 40 },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "confirmado_fonte_oficial",
+            "confirmado_registro_publico",
+            "confirmado_fontes_independentes",
+            "parcialmente_confirmado",
+            "pendente_verificacao",
+            "informacao_historica",
+            "informacao_divergente"
+          ]
+        },
+        "sourceIds": { "type": "array", "maxItems": 30 },
+        "reliabilityGrade": { "type": "string", "enum": ["A", "B", "C", "D"] },
+        "pendingFields": { "type": "array", "maxItems": 25 },
+        "photos": { "type": "array", "maxItems": 20 },
+        "lastVerifiedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "slug", "unitName", "companyId", "brandIds", "relationshipType",
+        "categoryGroup", "establishmentType", "economicTaxonomy", "country", "countryCode",
+        "state", "city", "locationAccuracy", "operationalStatus", "verificationStatus",
+        "sourceIds", "lastVerifiedAt", "createdAt"
+      ]
+    },
+    "EstablishmentActivity": {
+      "title": "EstablishmentActivity",
+      "description": "Primary or secondary operational activity linked to an establishment without duplicating the physical unit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "establishmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["principal", "secundaria"] },
+        "activityName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "operationalFunction": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "sector": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "segment": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "specialty": { "type": "string", "maxLength": 160 },
+        "productsOrServices": { "type": "array", "maxItems": 30 },
+        "cnaeCode": { "type": "string", "maxLength": 30 },
+        "sourceIds": { "type": "array", "maxItems": 20 },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "confirmado_fonte_oficial",
+            "confirmado_registro_publico",
+            "confirmado_fontes_independentes",
+            "parcialmente_confirmado",
+            "pendente_verificacao",
+            "informacao_historica",
+            "informacao_divergente"
+          ]
+        }
+      },
+      "required": ["id", "establishmentId", "role", "activityName", "operationalFunction", "sector", "segment", "sourceIds", "verificationStatus"]
+    },
+    "DirectorySource": {
+      "title": "DirectorySource",
+      "description": "Verifiable source citation documenting corporate, brand, or establishment attributes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "site_oficial", "pagina_unidades", "documento_oficial", "registro_publico",
+            "documento_governamental", "relatorio_anual", "comunicado_oficial",
+            "veiculo_confiavel", "outra_fonte_verificavel"
+          ]
+        },
+        "name": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "url": { "type": "string", "maxLength": 400 },
+        "consultedAt": { "type": "string", "maxLength": 40 },
+        "infoDate": { "type": "string", "maxLength": 40 },
+        "confirmedSummary": { "type": "string", "maxLength": 1500 },
+        "partialNotes": { "type": "string", "maxLength": 1000 },
+        "pendingNotes": { "type": "string", "maxLength": 1000 },
+        "verificationNotes": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "sourceType", "name", "consultedAt"]
+    },
+    "EstablishmentHistoryEvent": {
+      "title": "EstablishmentHistoryEvent",
+      "description": "Immutable historical event recording corporate or unit changes (openings, closures, acquisitions, address shifts).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entityType": { "type": "string", "enum": ["group", "company", "brand", "establishment"] },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "abertura", "inicio_atividades", "encerramento", "mudanca_endereco",
+            "mudanca_atividade", "alteracao_empresa", "mudanca_marca",
+            "reestruturacao", "aquisicao", "incorporacao", "desmembramento", "correcao_cadastral"
+          ]
+        },
+        "fieldChanged": { "type": "string", "maxLength": 80 },
+        "previousValue": { "type": "string", "maxLength": 400 },
+        "newValue": { "type": "string", "maxLength": 400 },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "recordedAt": { "type": "string", "format": "date-time" },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "sourceLabel": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "entityType", "entityId", "eventType", "recordedAt", "sourceLabel"]
+    },
+    "DuplicateCandidate": {
+      "title": "DuplicateCandidate",
+      "description": "Admin-only potential duplicate pair flagged for human curation (never auto-merged).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entityType": { "type": "string", "enum": ["company", "brand", "establishment"] },
+        "primaryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "primaryLabel": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "candidateId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateLabel": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "matchReasons": { "type": "array", "maxItems": 10 },
+        "confidence": { "type": "string", "enum": ["alto", "medio", "baixo"] },
+        "status": { "type": "string", "enum": ["pendente_revisao", "separados_confirmado", "fundido_manual"] },
+        "notes": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "detectedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "entityType", "primaryId", "primaryLabel", "candidateId", "candidateLabel", "matchReasons", "confidence", "status", "notes", "detectedAt"]
+    },
+    "EconomicTaxonomyNode": {
+      "title": "EconomicTaxonomyNode",
+      "description": "Extensible node of the 4-level economic classification taxonomy.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "level": { "type": "string", "enum": ["sector", "segment", "specialty", "product_service"] },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "parentId": { "type": "string", "maxLength": 160 },
+        "cnaeCodes": { "type": "array", "maxItems": 20 },
+        "isCustom": { "type": "boolean" }
+      },
+      "required": ["id", "level", "name"]
+    },
+    "CnpjIndex": {
+      "title": "CnpjIndex",
+      "description": "Unique index keyed by 14-digit CNPJ to prevent duplicate employer registrations at the database layer.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "createdBy", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Anonymous workplace evaluation written by a verified Brazilian worker.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userDisplayName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "userRole": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "employeeStatus": { "type": "string", "enum": ["current", "former"] },
+        "contractType": { "type": "string", "enum": ["CLT", "PJ", "Estágio", "Jovem Aprendiz", "Temporário", "Cooperado"] },
+        "workSchedule": { "type": "string", "enum": ["5x2", "6x1", "12x36", "4x3", "Flexível"] },
+        "workShift": { "type": "string", "enum": ["Diurno / Comercial", "1º Turno (Manhã)", "2º Turno (Tarde)", "3º Turno (Noite)", "Revezamento", "Flexível"] },
+        "workYears": { "type": "string", "enum": ["< 1 ano", "1 a 2 anos", "3 a 5 anos", "mais de 5 anos"] },
+        "experienceYear": { "type": "number" },
+        "generalRating": { "type": "number", "minimum": 0, "maximum": 5 },
+        "title": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "pros": { "type": "string", "maxLength": 2500 },
+        "cons": { "type": "string", "maxLength": 2500 },
+        "prosOptOut": { "type": "boolean" },
+        "consOptOut": { "type": "boolean" },
+        "freeComment": { "type": "string", "maxLength": 2500 },
+        "isEdited": { "type": "boolean" },
+        "editedAt": { "type": "string", "maxLength": 40 },
+        "editHistory": { "type": "array", "maxItems": 10 },
+        "helpfulCount": { "type": "number" },
+        "unhelpfulCount": { "type": "number" },
+        "reportsCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["approved", "pending", "flagged", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "isSeedCatalog": { "type": "boolean" },
+        "originInterviewId": { "type": "string", "maxLength": 128 },
+        "submissionMode": { "type": "string", "enum": ["interview", "free", "traditional"] },
+        "isVip": { "type": "boolean" },
+        "vipLabel": { "type": "string", "maxLength": 40 },
+        "workShiftDetail": { "type": "string", "maxLength": 40 },
+        "employmentPeriod": { "type": "object" },
+        "unratedPillars": { "type": "array", "maxItems": 13 },
+        "extendedRatings": { "type": "object" },
+        "isSimulated": { "type": "boolean" },
+        "excludedFromMetrics": { "type": "boolean" },
+        "simulationNotice": { "type": "string", "maxLength": 240 },
+        "reliabilityGrade": { "type": "string", "enum": ["A", "B", "C", "D"] },
+        "sourceLabel": { "type": "string", "maxLength": 160 },
+        "sourceUrl": { "type": "string", "maxLength": 400 },
+        "reportedCompensation": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "companyName", "authorUid", "userDisplayName", "userRole",
+        "department", "employeeStatus", "contractType", "workSchedule", "workShift", "workYears",
+        "experienceYear", "generalRating", "title", "pros", "cons",
+        "helpfulCount", "unhelpfulCount", "reportsCount", "status", "createdAt"
+      ]
+    },
+    "ReviewReply": {
+      "title": "ReviewReply",
+      "description": "Anonymous worker community reply to a published workplace review.",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userDisplayName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "userRole": { "type": "string", "maxLength": 120 },
+        "employeeStatus": { "type": "string", "enum": ["current", "former"] },
+        "content": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reviewId", "companyId", "authorUid", "userDisplayName", "content", "status", "createdAt"]
+    },
+    "ReviewLock": {
+      "title": "ReviewLock",
+      "description": "Deterministic anti-duplication lock keyed by companyId_uid enforcing 1 review per user per company every 365 days.",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "experienceYear": { "type": "number" },
+        "lastReviewAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reviewId", "companyId", "authorUid", "experienceYear", "lastReviewAt", "createdAt"]
+    },
+    "ReviewVote": {
+      "title": "ReviewVote",
+      "description": "Atomic per-user vote record on a review to prevent duplicate votes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vote": { "type": "string", "enum": ["helpful", "unhelpful"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "vote", "createdAt"]
+    },
+    "HelpfulVote": {
+      "title": "HelpfulVote",
+      "description": "Atomic per-user helpfulness vote record on salary or interview reports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "SalaryReport": {
+      "title": "SalaryReport",
+      "description": "Anonymous compensation and benefits report.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "seniority": { "type": "string", "enum": ["Estágio", "Júnior", "Pleno", "Sênior", "Especialista / Lead", "Gerência / Coordenação"] },
+        "contractType": { "type": "string", "enum": ["CLT", "PJ", "Estágio", "Jovem Aprendiz", "Temporário", "Cooperado"] },
+        "workSchedule": { "type": "string", "enum": ["5x2", "6x1", "12x36", "4x3", "Flexível"] },
+        "monthlySalary": { "type": "number" },
+        "yearlyBonus": { "type": "number" },
+        "workModel": { "type": "string", "enum": ["100% Remoto", "Híbrido", "Presencial"] },
+        "city": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 2 },
+        "userDisplayName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "helpfulCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "isSeedCatalog": { "type": "boolean" },
+        "originInterviewId": { "type": "string", "maxLength": 128 },
+        "submissionMode": { "type": "string", "enum": ["interview", "free", "traditional"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "companyName", "authorUid", "role", "seniority",
+        "contractType", "workSchedule", "monthlySalary", "workModel",
+        "city", "state", "userDisplayName", "helpfulCount", "status", "createdAt"
+      ]
+    },
+    "InterviewReport": {
+      "title": "InterviewReport",
+      "description": "Anonymous hiring process and interview stages report.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "experience": { "type": "string", "enum": ["Positiva", "Neutra", "Negativa"] },
+        "difficulty": { "type": "string", "enum": ["Fácil", "Médio", "Difícil"] },
+        "gotOffer": { "type": "string", "enum": ["Recebeu e aceitou", "Recebeu e recusou", "Não recebeu proposta", "Aguardando resposta"] },
+        "durationWeeks": { "type": "number" },
+        "advice": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "userDisplayName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "helpfulCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "isSeedCatalog": { "type": "boolean" },
+        "originInterviewId": { "type": "string", "maxLength": 128 },
+        "submissionMode": { "type": "string", "enum": ["interview", "free", "traditional"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId", "companyName", "authorUid", "role", "experience",
+        "difficulty", "gotOffer", "durationWeeks", "advice",
+        "userDisplayName", "helpfulCount", "status", "createdAt"
+      ]
+    },
+    "InterviewSession": {
+      "title": "InterviewSession",
+      "description": "User-owned intelligent contribution draft & workflow state supporting Guided Interview, Free Narrative, and Traditional Form modes under a single contributionId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contributionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contributionType": { "type": "string", "enum": ["review", "salary", "interview"] },
+        "activeMode": { "type": "string", "enum": ["interview", "free", "traditional"] },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "currentStep": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "workflowState": {
+          "type": "string",
+          "enum": [
+            "draft", "identifying_company", "identifying_role", "collecting_experience",
+            "collecting_compensation", "collecting_benefits", "collecting_environment",
+            "collecting_leadership", "collecting_career_growth", "collecting_safety",
+            "collecting_positive_points", "collecting_negative_points", "clarifying_answers",
+            "reviewing", "submitted", "cancelled"
+          ]
+        },
+        "status": { "type": "string", "enum": ["draft", "reviewing", "submitted", "cancelled"] },
+        "completionPercentage": { "type": "number" },
+        "answeredCategories": { "type": "array" },
+        "skippedQuestionKeys": { "type": "array" },
+        "followUpCountsByCategory": { "type": "object" },
+        "totalFollowUpsAsked": { "type": "number" },
+        "askedFollowUpQuestions": { "type": "array" },
+        "pendingFollowUps": { "type": "array" },
+        "identifiedTopics": { "type": "array" },
+        "missingTopics": { "type": "array" },
+        "contradictions": { "type": "array" },
+        "draftPayload": { "type": "object" },
+        "auditTrail": { "type": "array" },
+        "submittedContributionId": { "type": "string", "maxLength": 128 },
+        "submittedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "contributionId", "contributionType", "activeMode",
+        "companyId", "currentStep", "workflowState", "status", "completionPercentage",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "InterviewSessionAnswer": {
+      "title": "InterviewSessionAnswer",
+      "description": "Individual step or free-narrative response with preserved originalTranscript vs editedTranscript separation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "interviewId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "questionKey": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "originalText": { "type": "string", "maxLength": 8000 },
+        "editedText": { "type": "string", "maxLength": 8000 },
+        "responseMethod": { "type": "string", "enum": ["text", "voice", "mixed"] },
+        "status": { "type": "string", "enum": ["answered", "skipped", "needs_confirmation"] },
+        "transcript": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "interviewId", "questionKey", "category", "originalText",
+        "editedText", "responseMethod", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "InterviewSessionExtraction": {
+      "title": "InterviewSessionExtraction",
+      "description": "Structured semantic extraction record backed by verbatim evidence from worker narrative.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "interviewId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "answerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "extractedData": { "type": "string", "maxLength": 1000 },
+        "evidence": { "type": "string", "maxLength": 1000 },
+        "confidence": { "type": "number" },
+        "confirmationStatus": { "type": "string", "enum": ["confirmed", "needs_confirmation", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "interviewId", "answerId", "category", "extractedData",
+        "evidence", "confidence", "confirmationStatus", "createdAt"
+      ]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Moderation report filed against a review.",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reviewTitle": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "reporterUserId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "enum": ["Xingamentos/Ofensa", "Nome de funcionário citado", "Conteúdo Falso", "Spam", "Outro"] },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reviewId", "reviewTitle", "companyName", "reporterUserId", "reason", "description", "status", "createdAt"]
+    },
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Anonymized non-PII worker reputation profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "maskedName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "reputationPoints": { "type": "number" },
+        "reputationTier": { "type": "string", "enum": ["Bronze", "Prata", "Ouro", "Embaixador"] },
+        "reviewsCount": { "type": "number" },
+        "helpfulVotesReceived": { "type": "number" }
+      },
+      "required": ["uid", "maskedName", "reputationPoints", "reputationTier", "reviewsCount", "helpfulVotesReceived"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII and LGPD consent metadata owned exclusively by the data subject and admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "realName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "internalEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "jobTitle": { "type": "string", "maxLength": 120 },
+        "locationCity": { "type": "string", "maxLength": 120 },
+        "locationState": { "type": "string", "maxLength": 2 },
+        "avatarUrl": { "type": "string", "maxLength": 400 },
+        "isSuspended": { "type": "boolean" },
+        "suspensionReason": { "type": "string", "maxLength": 300 },
+        "suspendedAt": { "type": "string", "maxLength": 60 },
+        "suspendedBy": { "type": "string", "maxLength": 128 },
+        "lgpdConsentVersion": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "lgpdConsentDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "realName", "internalEmail", "isSuspended", "lgpdConsentVersion", "lgpdConsentDate", "createdAt"]
+    },
+    "SecurityAuditLog": {
+      "title": "SecurityAuditLog",
+      "description": "Private immutable-append security audit log entry for the account holder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "event": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "description": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "event", "description", "severity", "timestamp"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator and moderator role verification documents managed by admins.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "grantedAt": { "type": "string", "format": "date-time" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Public directory of Brazilian companies (passive records, no company login)."
+    },
+    "/business_groups/{groupId}": {
+      "schema": { "$ref": "#/entities/BusinessGroup" },
+      "description": "Corporate groups aggregating legal companies, brands, and physical units."
+    },
+    "/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "Commercial brands linked to business groups or operating companies."
+    },
+    "/establishments/{establishmentId}": {
+      "schema": { "$ref": "#/entities/Establishment" },
+      "description": "Physical establishments (factories, stores, offices, DCs, R&D centers, service units)."
+    },
+    "/establishment_activities/{activityId}": {
+      "schema": { "$ref": "#/entities/EstablishmentActivity" },
+      "description": "Multi-activity operational records per establishment without duplicating units."
+    },
+    "/directory_sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/DirectorySource" },
+      "description": "Traceable public or institutional sources backing directory facts."
+    },
+    "/establishment_history/{eventId}": {
+      "schema": { "$ref": "#/entities/EstablishmentHistoryEvent" },
+      "description": "Immutable chronological event log for corporate and unit lifecycle changes."
+    },
+    "/duplicate_candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/DuplicateCandidate" },
+      "description": "Admin-only potential duplicate pairs awaiting manual review."
+    },
+    "/economic_taxonomy/{nodeId}": {
+      "schema": { "$ref": "#/entities/EconomicTaxonomyNode" },
+      "description": "Extensible 4-level economic taxonomy nodes."
+    },
+    "/cnpj_index/{cleanCnpj}": {
+      "schema": { "$ref": "#/entities/CnpjIndex" },
+      "description": "Database-enforced unique CNPJ lookup index."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Worker reviews with contractType and workSchedule metadata."
+    },
+    "/reviews/{reviewId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/ReviewVote" },
+      "description": "One-vote-per-user helpfulness tracking subcollection."
+    },
+    "/review_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/ReviewLock" },
+      "description": "1-review-per-company-per-year anti-duplication lock index."
+    },
+    "/review_replies/{replyId}": {
+      "schema": { "$ref": "#/entities/ReviewReply" },
+      "description": "Anonymous worker community replies on reviews."
+    },
+    "/salaries/{salaryId}": {
+      "schema": { "$ref": "#/entities/SalaryReport" },
+      "description": "Anonymous Brazilian salary and benefits reports."
+    },
+    "/salaries/{salaryId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/HelpfulVote" },
+      "description": "One-vote-per-user salary helpfulness tracking subcollection."
+    },
+    "/interviews/{interviewId}": {
+      "schema": { "$ref": "#/entities/InterviewReport" },
+      "description": "Anonymous hiring process and interview reports."
+    },
+    "/interviews/{interviewId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/HelpfulVote" },
+      "description": "One-vote-per-user interview helpfulness tracking subcollection."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "User-submitted moderation flags against reviews."
+    },
+    "/users/{userId}/public/profile": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Non-PII reputation metadata."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly isolated PII and LGPD consents."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SecurityAuditLog" },
+      "description": "Private user security audit trail."
+    },
+    "/users/{userId}/interview_sessions/{interviewId}": {
+      "schema": { "$ref": "#/entities/InterviewSession" },
+      "description": "User-owned intelligent interview draft sessions."
+    },
+    "/users/{userId}/interview_sessions/{interviewId}/answers/{answerId}": {
+      "schema": { "$ref": "#/entities/InterviewSessionAnswer" },
+      "description": "Individual guided/free-form answer and voice transcript preservation subcollection."
+    },
+    "/users/{userId}/interview_sessions/{interviewId}/extractions/{extractionId}": {
+      "schema": { "$ref": "#/entities/InterviewSessionExtraction" },
+      "description": "Grounded semantic extractions subcollection."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role verification documents."
+    }
+  }
+}

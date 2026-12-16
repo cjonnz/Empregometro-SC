@@ -1,0 +1,6 @@
+{
+  "name": "Empregômetro",
+  "description": "Plataforma brasileira de avaliações de empresas onde a experiência vira conhecimento.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2413 @@
+# EMPREGÔMETRO
+# ESPECIFICAÇÃO MESTRA — CADASTRO NACIONAL DE EMPRESAS, GRUPOS EMPRESARIAIS, MARCAS, ESTABELECIMENTOS, UNIDADES E MAPA EMPRESARIAL
+
+## 1. OBJETIVO GERAL DO PROJETO
+
+Desenvolver e aprimorar a estrutura de cadastro empresarial do Empregômetro, transformando a plataforma em um diretório nacional de empresas, grupos empresariais, marcas e estabelecimentos físicos.
+
+O sistema deverá permitir que qualquer usuário pesquise uma empresa, conheça sua estrutura empresarial, descubra quais marcas estão relacionadas a ela, identifique seus segmentos de mercado e visualize todas as suas unidades espalhadas pelo Brasil.
+
+O projeto NÃO deverá ficar limitado a indústrias.
+
+Deverá contemplar empresas de diferentes setores econômicos, incluindo:
+
+- Indústria.
+- Comércio.
+- Varejo.
+- Atacado.
+- Alimentação.
+- Supermercados.
+- Farmacêutico.
+- Saúde.
+- Logística.
+- Transporte.
+- Tecnologia.
+- Serviços.
+- Construção.
+- Engenharia.
+- Energia.
+- Mineração.
+- Agroindústria.
+- Moda.
+- Cosméticos.
+- Educação.
+- Instituições financeiras.
+- Telecomunicações.
+- Turismo.
+- Hotelaria.
+- Redes de alimentação.
+- Automotivo.
+- Outros segmentos relevantes.
+
+O sistema deverá considerar que uma mesma organização pode atuar em vários segmentos ao mesmo tempo e possuir diferentes tipos de estabelecimentos em diferentes cidades.
+
+Por exemplo:
+
+Uma organização pode possuir:
+- Uma fábrica na Bahia.
+- Uma fábrica de outro tipo em Santa Catarina.
+- Um escritório administrativo em São Paulo.
+- Um centro de pesquisa em outro município.
+- Centros de distribuição em diferentes estados.
+- Lojas próprias em várias cidades.
+- Marcas comerciais distintas.
+- Empresas jurídicas diferentes.
+- Operações comerciais realizadas por franquias ou parceiros.
+
+Todas essas estruturas deverão ser representadas de maneira organizada, conectada e individualizada.
+
+A finalidade é que o usuário consiga compreender a presença e a estrutura real de uma empresa no mercado brasileiro, sem confundir uma fábrica com uma loja, uma marca com uma pessoa jurídica ou uma sede administrativa com uma unidade produtiva.
+
+O Empregômetro deve funcionar como um diretório empresarial inteligente, com estrutura de dados confiável, navegação intuitiva e visualização geográfica das organizações.
+
+---
+
+# 2. DIRETRIZES OBRIGATÓRIAS ANTES DE QUALQUER IMPLEMENTAÇÃO
+
+Esta funcionalidade deverá ser desenvolvida dentro do projeto existente.
+
+NÃO criar outro projeto.
+
+NÃO recriar a aplicação do zero.
+
+NÃO substituir o banco de dados sem necessidade.
+
+NÃO remover informações já cadastradas.
+
+NÃO apagar avaliações, comentários, salários, benefícios, usuários ou quaisquer outros registros existentes.
+
+NÃO alterar desnecessariamente a identidade visual atual.
+
+NÃO substituir componentes existentes que já funcionam corretamente.
+
+Antes de implementar, realizar uma auditoria técnica do projeto.
+
+### 2.1 Auditoria da aplicação existente
+
+Analisar:
+
+- Estrutura geral do projeto.
+- Framework utilizado.
+- Linguagens e bibliotecas.
+- Organização das páginas.
+- Componentes visuais existentes.
+- Sistema de navegação.
+- Banco de dados.
+- Tabelas e coleções existentes.
+- Relacionamentos entre entidades.
+- Sistema de autenticação, caso exista.
+- Sistema de pesquisa.
+- Sistema de filtros.
+- Sistema de mapas, caso já exista.
+- Estrutura de armazenamento de imagens.
+- Rotinas de importação de dados.
+- Regras de validação.
+- Funcionalidades já implementadas.
+
+Identificar quais estruturas podem ser reutilizadas e quais precisam ser ampliadas.
+
+Apresentar uma estratégia de implementação compatível com a arquitetura atual.
+
+### 2.2 Preservação dos dados
+
+A implementação deverá ser feita por meio de migrações controladas.
+
+Antes de alterar qualquer estrutura:
+
+1. Identificar os dados existentes.
+2. Identificar possíveis duplicidades.
+3. Identificar relacionamentos existentes.
+4. Planejar as alterações necessárias.
+5. Criar backup antes da migração.
+6. Executar migrações sem perda de informações.
+7. Validar os relacionamentos após a implementação.
+
+Não utilizar uma migração destrutiva para simplificar a implementação.
+
+### 2.3 Preservação da identidade visual
+
+Manter a identidade visual estabelecida no Empregômetro.
+
+A direção visual da plataforma é:
+
+- Dados e inteligência de mercado.
+- Aparência moderna.
+- Tecnologia.
+- Organização.
+- Clareza.
+- Profissionalismo.
+- Visualização de informações.
+- Símbolo conceitual baseado em radar e indicadores.
+
+Não criar uma identidade visual diferente para esta funcionalidade.
+
+A nova área deve parecer parte natural da plataforma.
+
+---
+
+# 3. ARQUITETURA EMPRESARIAL: COMO OS DADOS DEVEM SER ORGANIZADOS
+
+Esta é a parte mais importante da implementação.
+
+O banco de dados deverá separar claramente cinco conceitos:
+
+1. Grupo empresarial.
+2. Empresa.
+3. Marca.
+4. Estabelecimento ou unidade.
+5. Atividades exercidas pelo estabelecimento.
+
+Esses conceitos não podem ser tratados como se fossem a mesma coisa.
+
+## 3.1 Grupo empresarial
+
+Representa uma estrutura empresarial que reúne empresas, marcas e operações relacionadas.
+
+Exemplos:
+
+- Grupo Dass.
+- Grupo Boticário.
+- Grupo Mateus.
+- JBS.
+- Stellantis.
+- Volkswagen Group.
+- Grupo Carrefour.
+- Grupo Renner.
+- Grupo GPA.
+- Randoncorp.
+- Votorantim.
+- Grupo Petrópolis.
+
+Campos:
+
+- Identificador único.
+- Nome oficial.
+- Nome comercial.
+- Descrição institucional.
+- País de origem.
+- Países de atuação.
+- Site oficial.
+- Logo oficial.
+- Setores econômicos.
+- Segmentos de atuação.
+- Data de fundação, quando confirmada.
+- Situação atual.
+- Fontes de informação.
+- Data da última verificação.
+
+O grupo empresarial poderá possuir várias empresas, marcas e estabelecimentos.
+
+Não presumir que todas as empresas de um mesmo grupo estejam diretamente ligadas à mesma pessoa jurídica.
+
+## 3.2 Empresa
+
+Representa uma entidade jurídica ou operação empresarial individual.
+
+Campos:
+
+- Identificador.
+- Razão social.
+- Nome fantasia.
+- Nome comercial.
+- CNPJ, quando disponível e necessário.
+- Grupo empresarial relacionado.
+- Site oficial.
+- Setor econômico.
+- Segmentos.
+- Situação cadastral.
+- País.
+- Estado.
+- Informações institucionais.
+- Fonte dos dados.
+- Data de verificação.
+
+O CNPJ deverá ser tratado como dado de identificação empresarial, com acesso e exposição compatíveis com sua finalidade.
+
+Não inventar CNPJs.
+
+Não atribuir o CNPJ de uma matriz a todas as filiais como se fossem pessoas jurídicas independentes.
+
+Permitir que uma empresa possua diversos estabelecimentos e filiais.
+
+## 3.3 Marca
+
+Representa a identidade comercial utilizada para identificar produtos, serviços ou operações.
+
+Exemplos:
+
+- Brastemp.
+- Consul.
+- Fila.
+- Umbro.
+- Sadia.
+- Perdigão.
+- Friboi.
+- Seara.
+- O Boticário.
+- Eudora.
+- Renner.
+- Camicado.
+- Deca.
+- Duratex.
+- Fiat.
+- Jeep.
+- Peugeot.
+- Citroën.
+
+Campos:
+
+- Identificador.
+- Nome.
+- Logo.
+- Descrição.
+- Grupo empresarial relacionado.
+- Empresa proprietária ou responsável.
+- Segmento de atuação.
+- Produtos ou serviços.
+- Site oficial.
+- Países de atuação.
+- Fonte de informação.
+- Situação.
+
+Uma marca pode estar relacionada a mais de uma empresa, conforme a estrutura real de licenciamento, propriedade ou operação.
+
+Não presumir que toda loja que vende determinada marca pertence à empresa proprietária dessa marca.
+
+Diferenciar:
+
+- Loja própria.
+- Franquia.
+- Revendedor.
+- Distribuidor.
+- Concessionário.
+- Parceiro comercial.
+- Operador independente.
+
+## 3.4 Estabelecimento ou unidade
+
+Representa um local físico real onde uma atividade empresarial acontece.
+
+Cada estabelecimento deverá ter seu próprio cadastro.
+
+Exemplos:
+
+- Fábrica.
+- Loja.
+- Escritório.
+- Centro administrativo.
+- Centro de distribuição.
+- Armazém.
+- Laboratório.
+- Centro de pesquisa.
+- Unidade de engenharia.
+- Oficina.
+- Hospital.
+- Clínica.
+- Agência.
+- Supermercado.
+- Restaurante.
+- Centro de atendimento.
+- Unidade de treinamento.
+
+Campos obrigatórios:
+
+- Identificador único.
+- Nome da unidade.
+- Grupo empresarial.
+- Empresa responsável.
+- Marca relacionada, quando aplicável.
+- Tipo de estabelecimento.
+- Atividade principal.
+- Atividades secundárias.
+- País.
+- Estado.
+- Município.
+- Bairro, quando disponível.
+- Endereço.
+- CEP, quando disponível.
+- Coordenadas geográficas.
+- Telefone público, quando disponível.
+- Site ou página oficial.
+- Situação operacional.
+- Data de abertura, quando conhecida.
+- Data de encerramento, quando aplicável.
+- Fonte de informação.
+- Data da última verificação.
+- Nível de confiabilidade.
+
+Cada estabelecimento deverá ser independente no banco de dados, mas relacionado à sua empresa e ao grupo empresarial correspondente.
+
+Não cadastrar todas as unidades em um único registro.
+
+Não utilizar o endereço da matriz como localização de todas as unidades.
+
+Não inventar endereços ou coordenadas.
+
+## 3.5 Atividades do estabelecimento
+
+Uma unidade pode exercer várias atividades.
+
+Por isso, a atividade não deverá ser armazenada exclusivamente como um texto único.
+
+Criar uma estrutura que permita relacionar um estabelecimento a diversas atividades.
+
+Exemplo:
+
+Uma unidade industrial pode exercer:
+
+- Fabricação.
+- Montagem.
+- Controle de qualidade.
+- Armazenamento.
+- Administração local.
+- Expedição.
+
+Uma loja pode exercer:
+
+- Comércio varejista.
+- Atendimento ao consumidor.
+- Troca e devolução.
+- Retirada de pedidos.
+- Serviços associados.
+
+O sistema deverá permitir uma atividade principal e várias atividades secundárias.
+
+---
+
+# 4. CLASSIFICAÇÃO ECONÔMICA E SEGMENTAÇÃO
+
+Não utilizar apenas categorias genéricas como "Indústria", "Comércio" ou "Serviços".
+
+O sistema deverá apresentar a especialidade real da empresa e de cada estabelecimento.
+
+Implementar uma classificação hierárquica.
+
+### Nível 1 — Setor econômico
+
+Exemplos:
+
+- Indústria.
+- Comércio.
+- Serviços.
+- Agropecuária.
+- Construção.
+- Energia.
+- Transporte e logística.
+- Tecnologia.
+- Saúde.
+- Educação.
+- Financeiro.
+- Mineração.
+- Alimentação.
+- Turismo e hotelaria.
+
+### Nível 2 — Segmento
+
+Exemplos:
+
+Indústria:
+- Metalurgia.
+- Fundição.
+- Siderurgia.
+- Automotivo.
+- Têxtil.
+- Calçados.
+- Alimentos.
+- Bebidas.
+- Eletroeletrônicos.
+- Química.
+- Plásticos.
+- Papel e celulose.
+- Máquinas e equipamentos.
+- Farmacêutico.
+- Cosméticos.
+
+Comércio:
+- Supermercados.
+- Atacarejo.
+- Varejo de moda.
+- Varejo de eletrônicos.
+- Varejo de móveis.
+- Materiais de construção.
+- Concessionárias.
+- Lojas esportivas.
+- Farmácias.
+- Comércio de alimentos.
+
+Serviços:
+- Limpeza.
+- Facilities.
+- Segurança.
+- Tecnologia.
+- Consultoria.
+- Atendimento.
+- Manutenção.
+- Serviços financeiros.
+- Serviços de saúde.
+- Educação.
+
+Logística:
+- Armazenagem.
+- Distribuição.
+- Transporte rodoviário.
+- Transporte aéreo.
+- Operação logística.
+- Entrega de mercadorias.
+
+### Nível 3 — Especialidade
+
+Exemplos:
+
+- Fundição de ferro.
+- Usinagem de componentes.
+- Fabricação de motores elétricos.
+- Fabricação de calçados esportivos.
+- Confecção de vestuário.
+- Produção de eletrodomésticos.
+- Fabricação de tubos e conexões.
+- Processamento de carnes.
+- Produção de cosméticos.
+- Comércio de roupas.
+- Comércio de alimentos.
+- Armazenagem de produtos acabados.
+- Desenvolvimento de software.
+- Atendimento ao consumidor.
+
+### Nível 4 — Produtos, serviços e aplicações
+
+Exemplos:
+
+- Blocos de motor.
+- Componentes automotivos.
+- Motores elétricos.
+- Transformadores.
+- Calçados esportivos.
+- Camisetas.
+- Tubos de PVC.
+- Refrigeradores.
+- Compressores.
+- Produtos de higiene.
+- Produtos farmacêuticos.
+- Serviços de transporte.
+- Serviços de limpeza.
+
+A taxonomia deverá ser extensível.
+
+Não limitar a classificação a uma lista fechada que impeça cadastrar novos segmentos.
+
+### 4.1 CNAE e classificações oficiais
+
+Permitir armazenar códigos CNAE e suas descrições oficiais como informações complementares.
+
+A interface principal deverá apresentar descrições compreensíveis para os usuários.
+
+Não utilizar códigos CNAE como única forma de classificação.
+
+Quando possível, manter correspondência entre a classificação própria do Empregômetro e a classificação oficial.
+
+Uma empresa poderá possuir vários CNAEs e atividades econômicas.
+
+Não presumir que o CNAE principal descreva todas as atividades efetivamente realizadas em cada estabelecimento.
+
+---
+
+# 5. TIPOS DE ESTABELECIMENTO
+
+Criar categorias específicas e organizadas.
+
+## 5.1 Industrial e produtivo
+
+- Fábrica.
+- Unidade de produção.
+- Unidade de montagem.
+- Unidade de processamento.
+- Unidade de beneficiamento.
+- Unidade de confecção.
+- Unidade de fabricação.
+- Unidade de transformação.
+- Planta industrial.
+- Unidade de envase.
+- Unidade de embalagem.
+
+## 5.2 Comercial e varejista
+
+- Loja própria.
+- Loja franqueada.
+- Loja de departamento.
+- Supermercado.
+- Hipermercado.
+- Atacarejo.
+- Loja de conveniência.
+- Loja especializada.
+- Loja de shopping.
+- Concessionária.
+- Revenda.
+- Ponto de venda.
+- Showroom.
+
+## 5.3 Administrativo e corporativo
+
+- Matriz.
+- Sede administrativa.
+- Escritório regional.
+- Escritório comercial.
+- Escritório financeiro.
+- Escritório de recursos humanos.
+- Escritório de operações.
+- Centro de gestão.
+- Unidade administrativa.
+
+## 5.4 Logística
+
+- Centro de distribuição.
+- Armazém.
+- Depósito.
+- Terminal logístico.
+- Centro de abastecimento.
+- Base operacional.
+- Centro de separação de pedidos.
+- Unidade de transporte.
+
+## 5.5 Tecnologia, engenharia e pesquisa
+
+- Centro de pesquisa.
+- Centro de desenvolvimento.
+- Laboratório.
+- Centro de engenharia.
+- Unidade de testes.
+- Centro tecnológico.
+- Unidade de inovação.
+- Escritório de desenvolvimento de software.
+
+## 5.6 Serviços e atendimento
+
+- Central de atendimento.
+- Unidade de assistência técnica.
+- Oficina.
+- Centro de manutenção.
+- Unidade de suporte.
+- Posto de atendimento.
+- Agência.
+- Unidade de serviços.
+
+## 5.7 Saúde e educação
+
+- Hospital.
+- Clínica.
+- Laboratório de análises.
+- Centro médico.
+- Escola.
+- Centro de treinamento.
+- Unidade educacional.
+- Centro de capacitação.
+
+## 5.8 Outros estabelecimentos
+
+Permitir criar novas categorias sem precisar alterar toda a arquitetura.
+
+Uma unidade poderá possuir várias classificações secundárias.
+
+Não duplicar o estabelecimento somente porque ele exerce mais de uma atividade.
+
+---
+
+# 6. RELAÇÃO ENTRE GRUPOS, EMPRESAS, MARCAS E UNIDADES
+
+Criar relacionamentos explícitos.
+
+Exemplo de estrutura:
+
+Grupo empresarial:
+Whirlpool.
+
+Marcas:
+- Brastemp.
+- Consul.
+
+Empresas:
+- Entidades jurídicas relacionadas à operação, conforme dados oficiais.
+
+Unidades:
+- Fábricas.
+- Centros administrativos.
+- Centros logísticos.
+- Escritórios.
+- Outros estabelecimentos confirmados.
+
+Outro exemplo:
+
+Grupo empresarial:
+JBS.
+
+Marcas:
+- Friboi.
+- Seara.
+- Outras marcas efetivamente relacionadas.
+
+Empresas:
+- Entidades jurídicas correspondentes.
+
+Unidades:
+- Frigoríficos.
+- Fábricas.
+- Centros de distribuição.
+- Escritórios.
+- Outras operações.
+
+Outro exemplo:
+
+Grupo empresarial:
+Grupo Dass.
+
+Marcas:
+- Fila.
+- Umbro.
+- New Balance.
+- Outras marcas cuja relação comercial ou empresarial esteja confirmada.
+
+Unidades:
+- Fábricas.
+- Unidades de confecção.
+- Escritórios.
+- Centros técnicos.
+- Centros administrativos.
+- Lojas próprias.
+- Centros de distribuição.
+
+IMPORTANTE:
+
+Os exemplos acima demonstram como organizar os relacionamentos, mas não autorizam presumir que todas as marcas, lojas ou fábricas pertençam diretamente à mesma pessoa jurídica.
+
+A relação deverá ser verificada.
+
+---
+
+# 7. PERFIL NACIONAL DO GRUPO EMPRESARIAL
+
+Criar uma página completa para cada grupo empresarial.
+
+Essa será a página central de navegação.
+
+## 7.1 Cabeçalho principal
+
+Apresentar:
+
+- Logo oficial.
+- Nome do grupo.
+- Descrição resumida.
+- País de origem.
+- Site institucional.
+- Setor econômico.
+- Segmentos de atuação.
+- Situação atual.
+
+O nome deverá ter destaque.
+
+A logo deverá manter proporção original.
+
+Não utilizar imagens distorcidas.
+
+Não substituir a logo oficial por uma imagem genérica.
+
+## 7.2 Indicadores principais
+
+Criar cartões de indicadores:
+
+- Total de empresas relacionadas.
+- Total de marcas.
+- Total de estabelecimentos.
+- Total de fábricas.
+- Total de lojas.
+- Total de centros de distribuição.
+- Total de unidades administrativas.
+- Total de unidades técnicas.
+- Estados com presença.
+- Municípios com presença.
+
+Esses números deverão ser calculados automaticamente.
+
+Não preencher indicadores manualmente com estimativas.
+
+Não contar duas vezes o mesmo estabelecimento.
+
+Não contar unidades pendentes de confirmação como estabelecimentos confirmados.
+
+Exibir separadamente registros históricos, encerrados e pendentes.
+
+## 7.3 Visão geral
+
+Apresentar uma descrição institucional objetiva.
+
+Mostrar:
+
+- História resumida.
+- Principais atividades.
+- Segmentos econômicos.
+- Principais produtos ou serviços.
+- Marcas relacionadas.
+- Abrangência geográfica.
+- Estrutura de empresas e unidades.
+
+Não transformar o perfil em uma propaganda da empresa.
+
+Não utilizar frases promocionais sem necessidade.
+
+Não apresentar elogios ou críticas sem fonte.
+
+## 7.4 Navegação por abas
+
+Criar as seguintes abas:
+
+1. Visão geral.
+2. Unidades.
+3. Mapa.
+4. Empresas.
+5. Marcas.
+6. Segmentos e atividades.
+7. Informações institucionais.
+8. Fontes e histórico.
+
+A aba deverá aparecer somente quando houver conteúdo ou quando existir uma finalidade clara para ela.
+
+Não criar seções vazias apenas para preencher a interface.
+
+---
+
+# 8. PÁGINA INDIVIDUAL DE CADA UNIDADE
+
+Cada estabelecimento deverá possuir uma página própria.
+
+Essa página deverá permitir que o usuário compreenda exatamente o que existe naquela localização.
+
+## 8.1 Cabeçalho da unidade
+
+Exibir:
+
+- Nome da unidade.
+- Nome do grupo empresarial.
+- Empresa responsável.
+- Marca relacionada, quando aplicável.
+- Cidade.
+- Estado.
+- País.
+- Tipo de estabelecimento.
+- Situação operacional.
+
+Exemplo:
+
+Grupo Dass
+Unidade Santo Antônio de Jesus
+
+Bahia — Brasil.
+
+Tipo:
+Unidade industrial.
+
+Atividade:
+Fabricação de calçados e operações relacionadas, conforme confirmação.
+
+## 8.2 Informações de localização
+
+Exibir:
+
+- Endereço completo.
+- Bairro.
+- Município.
+- Estado.
+- CEP.
+- Coordenadas.
+- Telefone público.
+- Site oficial.
+- Link de localização no mapa.
+
+Não exibir endereço residencial ou informações pessoais de trabalhadores.
+
+Não inventar dados de contato.
+
+## 8.3 Atividades realizadas naquela unidade
+
+Exibir uma seção:
+
+"O que esta unidade faz?"
+
+Apresentar:
+
+- Atividade principal.
+- Atividades secundárias.
+- Segmento.
+- Especialidade.
+- Produtos fabricados.
+- Produtos comercializados.
+- Serviços prestados.
+- Função operacional.
+
+Exemplo:
+
+Uma fábrica de calçados deverá mostrar fabricação de calçados.
+
+Uma loja deverá mostrar comércio varejista.
+
+Um centro de distribuição deverá mostrar armazenagem e distribuição.
+
+Um escritório deverá mostrar suas atividades administrativas ou comerciais.
+
+Não copiar automaticamente a descrição da empresa para todas as unidades.
+
+## 8.4 Outras unidades do mesmo grupo
+
+Criar um componente de destaque chamado:
+
+"Outras unidades deste grupo".
+
+Esse componente deverá permitir navegar diretamente para outros estabelecimentos.
+
+Organizar as unidades por estado e município.
+
+Exemplo:
+
+Grupo Dass.
+
+Bahia:
+- Santo Antônio de Jesus.
+- Ibicuí.
+- Iguaí.
+- Itaberaba.
+- Santo Estêvão.
+- Vitória da Conquista.
+
+Ceará:
+- Canindé.
+- Itapipoca.
+
+Santa Catarina:
+- Campo Erê.
+- São Carlos.
+- Saudades, conforme classificação de cada estabelecimento.
+
+Rio Grande do Sul:
+- Ivoti, conforme classificação e situação verificadas.
+
+São Paulo:
+- Guarulhos e outras unidades comerciais ou técnicas confirmadas.
+
+Não tratar todos os registros dessa lista como fábricas.
+
+Distinguir claramente:
+
+- Unidade industrial.
+- Unidade administrativa.
+- Unidade técnica.
+- Centro de distribuição.
+- Loja própria.
+- Outros estabelecimentos.
+
+## 8.5 Informações adicionais da unidade
+
+Criar áreas para:
+
+- Fotos oficiais ou autorizadas.
+- Histórico da unidade.
+- Data de abertura.
+- Situação operacional.
+- Fontes consultadas.
+- Última atualização.
+- Informações pendentes.
+
+Não criar uma galeria com imagens genéricas apresentadas como fotografias reais daquela fábrica ou loja.
+
+Se não houver fotografia real, utilizar uma representação visual neutra.
+
+---
+
+# 9. NAVEGAÇÃO ENTRE UNIDADES — EXPERIÊNCIA DE USO
+
+A navegação entre unidades precisa ser rápida e intuitiva.
+
+O usuário não deverá precisar voltar à pesquisa inicial.
+
+### Exemplo de fluxo
+
+1. Usuário pesquisa Grupo Dass.
+2. Abre o perfil nacional.
+3. Seleciona Santo Antônio de Jesus/BA.
+4. Consulta os dados da unidade.
+5. Encontra o componente "Outras unidades deste grupo".
+6. Seleciona Saudades/SC.
+7. O sistema abre o perfil de Saudades.
+8. O usuário consulta suas atividades específicas.
+9. Pode selecionar outra unidade sem sair do perfil do grupo.
+
+### Recursos necessários
+
+- Pesquisa de unidades.
+- Filtro por estado.
+- Filtro por município.
+- Filtro por tipo.
+- Filtro por marca.
+- Filtro por atividade.
+- Agrupamento por estado.
+- Contagem de unidades por região.
+- Identificação da unidade atual.
+- Navegação direta.
+- Histórico de navegação ou retorno à página anterior.
+
+### Organização visual
+
+Em computadores:
+
+Utilizar uma área lateral ou painel de unidades, mantendo a página principal organizada.
+
+Em dispositivos móveis:
+
+Utilizar um seletor compacto, com abertura em painel inferior ou tela de seleção.
+
+Não ocupar permanentemente grande parte da tela com listas extensas.
+
+Permitir pesquisar rapidamente uma cidade.
+
+---
+
+# 10. MAPA EMPRESARIAL NACIONAL
+
+Criar um mapa interativo que represente a presença física das empresas no Brasil.
+
+O mapa não será exclusivo para indústrias.
+
+Deverá mostrar todos os tipos de estabelecimentos cadastrados.
+
+## 10.1 Objetivos do mapa
+
+Permitir que o usuário descubra:
+
+- Onde determinada empresa possui unidades.
+- Onde estão as fábricas.
+- Onde estão as lojas.
+- Onde estão os escritórios.
+- Onde estão os centros de distribuição.
+- Quais grupos empresariais atuam em determinada cidade.
+- Quais marcas possuem estabelecimentos em determinada região.
+- Quantos estabelecimentos existem em cada estado.
+- Quais segmentos econômicos estão presentes em uma região.
+
+## 10.2 Organização visual do mapa
+
+Utilizar um mapa moderno, limpo e interativo.
+
+O mapa deverá ocupar uma área significativa da tela.
+
+Adicionar controles de zoom.
+
+Adicionar pesquisa por cidade.
+
+Adicionar filtros.
+
+Adicionar legenda.
+
+Adicionar agrupamento de marcadores.
+
+Os marcadores deverão ser visualmente distinguíveis conforme o tipo de estabelecimento.
+
+Utilizar uma legenda consistente, por exemplo:
+
+- Fábrica.
+- Loja.
+- Escritório.
+- Centro de distribuição.
+- Centro técnico.
+- Unidade de serviços.
+- Saúde e educação.
+- Outros.
+
+A diferenciação poderá utilizar cores, ícones ou formas.
+
+Manter contraste e legibilidade.
+
+Não utilizar dezenas de cores sem necessidade.
+
+## 10.3 Comportamento dos marcadores
+
+Ao selecionar um marcador, abrir um cartão informativo com:
+
+- Logo da empresa ou grupo.
+- Nome do estabelecimento.
+- Marca relacionada.
+- Cidade e estado.
+- Tipo de unidade.
+- Atividade principal.
+- Situação.
+- Botão ou link para abrir o perfil completo.
+
+Ao selecionar uma unidade na lista lateral, centralizar o mapa no respectivo marcador.
+
+Ao selecionar um marcador, destacar a unidade correspondente na lista.
+
+A lista e o mapa deverão permanecer sincronizados.
+
+## 10.4 Agrupamento de marcadores
+
+Quando houver muitos estabelecimentos próximos, utilizar agrupamento de marcadores.
+
+Ao aproximar o mapa, os grupos deverão ser separados progressivamente.
+
+Não permitir que milhares de marcadores sejam renderizados simultaneamente de maneira desorganizada.
+
+Utilizar estratégia de carregamento adequada para grandes quantidades de dados.
+
+## 10.5 Filtros do mapa
+
+Criar filtros por:
+
+- Grupo empresarial.
+- Empresa.
+- Marca.
+- Setor econômico.
+- Segmento.
+- Especialidade.
+- Tipo de estabelecimento.
+- Estado.
+- Município.
+- Situação operacional.
+
+Permitir selecionar mais de um filtro simultaneamente.
+
+Exemplo:
+
+Mostrar somente:
+- Unidades industriais.
+- Em Santa Catarina.
+- De empresas do setor metalúrgico.
+
+Outro exemplo:
+
+Mostrar:
+- Lojas.
+- Do Grupo Dass.
+- Em São Paulo e Santa Catarina.
+
+## 10.6 Mapa dentro do perfil empresarial
+
+Dentro do perfil de cada grupo, apresentar um mapa filtrado automaticamente para mostrar somente as unidades relacionadas àquele grupo.
+
+Exemplo:
+
+Ao abrir Grupo Dass, o mapa deverá mostrar suas unidades confirmadas em diferentes regiões.
+
+Ao selecionar outra empresa, o mapa deverá atualizar os marcadores.
+
+## 10.7 Localização e precisão
+
+Utilizar coordenadas reais dos estabelecimentos.
+
+Priorizar:
+
+- Endereço oficial.
+- Geocodificação do endereço confirmado.
+- Fontes cartográficas confiáveis.
+- Coordenadas verificadas.
+
+Não utilizar coordenadas aleatórias.
+
+Não posicionar uma fábrica na sede administrativa do grupo.
+
+Quando a localização exata não estiver disponível, identificar o registro como localização aproximada ou pendente.
+
+Não apresentar uma localização aproximada como se fosse o endereço exato.
+
+---
+
+# 11. PESQUISA GERAL DO EMPREGÔMETRO
+
+A pesquisa deverá localizar diferentes tipos de registros.
+
+Permitir pesquisar:
+
+- Grupo empresarial.
+- Empresa.
+- Marca.
+- Loja.
+- Fábrica.
+- Escritório.
+- Centro de distribuição.
+- Município.
+- Estado.
+- Segmento.
+- Atividade.
+
+A pesquisa deverá reconhecer nomes comerciais e nomes oficiais.
+
+Exemplo:
+
+Ao pesquisar Brastemp, o sistema deverá localizar a marca e permitir acessar sua relação com o grupo empresarial correspondente.
+
+Ao pesquisar Grupo Dass, deverá localizar o grupo e suas empresas, marcas e unidades.
+
+Ao pesquisar Santo Antônio de Jesus, deverá permitir descobrir empresas e estabelecimentos cadastrados naquele município.
+
+## 11.1 Resultados da pesquisa
+
+Organizar os resultados em categorias:
+
+- Grupos empresariais.
+- Empresas.
+- Marcas.
+- Unidades.
+- Cidades e regiões.
+
+Não misturar todos os resultados em uma lista sem identificação.
+
+Mostrar informações resumidas:
+
+- Logo.
+- Nome.
+- Tipo de registro.
+- Setor ou segmento.
+- Localização, quando aplicável.
+- Quantidade de unidades, quando disponível.
+
+## 11.2 Pesquisa inteligente
+
+Permitir localizar uma empresa mesmo quando o usuário digitar:
+
+- Nome abreviado.
+- Nome fantasia.
+- Nome de uma marca.
+- Nome antigo conhecido.
+- Nome de uma unidade.
+- Variação comum da escrita.
+
+Não criar correspondências falsas entre empresas com nomes semelhantes.
+
+---
+
+# 12. CATÁLOGO NACIONAL DE EMPRESAS
+
+Criar uma base nacional ampla, organizada e expansível.
+
+O cadastro deverá priorizar empresas:
+
+- Conhecidas nacionalmente.
+- Com muitas unidades.
+- Presentes em vários estados.
+- Com forte presença regional.
+- Com grande número de trabalhadores.
+- Com relevância econômica.
+- Com várias marcas.
+- Com diferentes tipos de estabelecimentos.
+- Com volume significativo de interesse e avaliações públicas.
+
+Não limitar a seleção às empresas industriais.
+
+## 12.1 Grupos empresariais e empresas de interesse inicial
+
+Utilizar os nomes abaixo como lista de prospecção para pesquisa, identificação e cadastramento.
+
+A lista não significa que todas as empresas tenham unidades em todas as regiões nem que estejam atualmente em operação em todos os endereços.
+
+Cada registro deverá ser validado individualmente.
+
+### A. Indústria, metalurgia e máquinas
+
+- Tupy.
+- WEG.
+- Schulz.
+- Ciser.
+- Docol.
+- Wetzel.
+- Romi.
+- Gerdau.
+- ArcelorMittal.
+- CSN.
+- Usiminas.
+- Aperam.
+- Tramontina.
+- Randoncorp.
+- Frasle Mobility.
+- Atlas Copco.
+- Bosch.
+- Siemens.
+- ABB.
+- Danfoss.
+- Caterpillar.
+- John Deere.
+- CNH Industrial.
+- AGCO.
+- Komatsu.
+
+### B. Automotivo e autopeças
+
+- Stellantis.
+- Volkswagen.
+- General Motors.
+- Toyota.
+- Honda.
+- Hyundai.
+- Renault.
+- Nissan.
+- Mercedes-Benz.
+- Scania.
+- Volvo.
+- Iveco.
+- Marcopolo.
+- Mahle.
+- ZF.
+- Continental.
+- Dana.
+- Schaeffler.
+- Denso.
+- BorgWarner.
+- Michelin.
+- Pirelli.
+- Bridgestone.
+- Goodyear.
+- Gestamp.
+- Maxion.
+- Marelli.
+
+### C. Alimentos e bebidas
+
+- JBS.
+- BRF.
+- Marfrig.
+- Minerva Foods.
+- Ambev.
+- Coca-Cola.
+- Solar Coca-Cola.
+- Coca-Cola FEMSA.
+- Heineken.
+- Grupo Petrópolis.
+- Nestlé.
+- Cargill.
+- Bunge.
+- M. Dias Branco.
+- PepsiCo.
+- Mondelez.
+- Unilever.
+- Danone.
+- Lactalis.
+- Aurora Coop.
+- Frimesa.
+- Copacol.
+- Lar Cooperativa.
+- C.Vale.
+- Coamo.
+- Piracanjuba.
+- Vigor.
+- Tirol.
+- Bauducco.
+- Wickbold.
+- 3 Corações.
+- Melitta.
+- Camil.
+- Yoki.
+- Pif Paf.
+- Bem Brasil.
+
+### D. Varejo, supermercados e atacarejo
+
+- Magazine Luiza.
+- Grupo Carrefour.
+- Atacadão.
+- Assaí Atacadista.
+- Grupo Mateus.
+- GPA.
+- Grupo Muffato.
+- Angeloni.
+- Supermercados Koch.
+- Giassi.
+- Fort Atacadista.
+- Havan.
+- Lojas Renner.
+- Riachuelo.
+- C&A.
+- Pernambucanas.
+- Lojas Marisa.
+- Casas Bahia.
+- Grupo Casas Bahia.
+- Leroy Merlin.
+- Telhanorte.
+- Cobasi.
+- Petz.
+- Kalunga.
+- Centauro.
+- Decathlon.
+- Grupo SBF.
+- Fast Shop.
+- Vivara.
+- Grupo DPSP.
+- RD Saúde.
+- Pague Menos.
+- Panvel.
+- Raia Drogasil.
+
+### E. Moda, calçados e confecção
+
+- Grupo Dass.
+- Grendene.
+- Vulcabras.
+- Alpargatas.
+- Arezzo&Co.
+- Grupo Soma, considerando sua estrutura societária atual.
+- Azzas 2154.
+- Hering.
+- Malwee.
+- Marisol.
+- Döhler.
+- Karsten.
+- Altenburg.
+- Teka.
+- Lepper.
+- Vicunha.
+- Santista.
+- Coteminas.
+- Guararapes.
+- Beira Rio.
+- Piccadilly.
+- Democrata.
+- Pegada.
+- Grupo Renner.
+- Riachuelo.
+- C&A.
+
+### F. Cosméticos e higiene
+
+- Grupo Boticário.
+- Natura.
+- Avon.
+- L'Oréal.
+- Unilever.
+- P&G.
+- Colgate-Palmolive.
+- Kimberly-Clark.
+- 3M.
+- Henkel.
+- Hypera.
+- Empresas relevantes de higiene, beleza e cuidados pessoais.
+
+### G. Farmacêutica e saúde
+
+- EMS.
+- Eurofarma.
+- Hypera Pharma.
+- Aché.
+- União Química.
+- Cristália.
+- Cimed.
+- Prati-Donaduzzi.
+- Libbs.
+- Biolab.
+- Blau Farmacêutica.
+- Novo Nordisk.
+- Roche.
+- Pfizer.
+- Sanofi.
+- Johnson & Johnson.
+- Empresas de laboratórios e diagnósticos.
+- Redes de hospitais e clínicas.
+- Redes de farmácias.
+
+### H. Tecnologia e eletrônicos
+
+- Samsung.
+- LG.
+- Panasonic.
+- Electrolux.
+- Whirlpool.
+- Midea.
+- BYD.
+- Intelbras.
+- Positivo Tecnologia.
+- Britânia.
+- Philco.
+- Mondial.
+- Foxconn.
+- Flex.
+- Semp TCL.
+- Elgin.
+- Nidec.
+- Embraco.
+- Empresas de tecnologia e telecomunicações com presença nacional.
+
+### I. Construção, materiais e infraestrutura
+
+- Tigre.
+- Krona.
+- Amanco Wavin.
+- Portobello.
+- Dexco.
+- Votorantim Cimentos.
+- Saint-Gobain.
+- InterCement.
+- CSN Cimentos.
+- Eternit.
+- Roca.
+- Eliane.
+- Ceusa.
+- Guardian Glass.
+- Owens-Illinois.
+- Empresas de engenharia e construção com operações nacionais.
+
+### J. Papel, madeira e embalagens
+
+- Suzano.
+- Klabin.
+- Irani.
+- International Paper.
+- Smurfit Westrock.
+- Sylvamo.
+- Papirus.
+- Arauco.
+- Berneck.
+- Eucatex.
+- Guararapes.
+- Trombini.
+
+### K. Química, energia e mineração
+
+- Petrobras.
+- Vale.
+- Braskem.
+- BASF.
+- Bayer.
+- Dow.
+- Unipar.
+- Yara.
+- Mosaic.
+- Fertipar.
+- Raízen.
+- Vibra.
+- Ipiranga.
+- Ultrapar.
+- Acelen.
+- White Martins.
+- Air Liquide.
+- AkzoNobel.
+- Sherwin-Williams.
+- PPG.
+- Evonik.
+- Hydro.
+- Nexa Resources.
+- CBMM.
+- Anglo American.
+- Samarco.
+
+### L. Logística, transporte e serviços
+
+- DHL.
+- FedEx.
+- UPS.
+- JSL.
+- Tegma.
+- Localiza.
+- Movida.
+- Unidas, considerando a estrutura societária e operacional vigente.
+- Grupo GPS.
+- Orbenk.
+- Verzani & Sandrini.
+- Brasanitas.
+- Translovato.
+- Empresas de transporte rodoviário.
+- Operadores logísticos nacionais.
+- Empresas de transporte público.
+- Empresas de serviços terceirizados.
+
+### M. Educação, saúde e outros serviços
+
+- Cogna.
+- Yduqs.
+- Ânima Educação.
+- Grupo SEB.
+- Hapvida.
+- Rede D'Or.
+- Fleury.
+- Dasa.
+- Unimed, respeitando a estrutura cooperativa de cada unidade.
+- Empresas de telecomunicações.
+- Empresas de serviços financeiros.
+- Redes de hotelaria e alimentação.
+- Redes de restaurantes e franquias.
+
+Essa lista é uma base inicial de pesquisa, não uma lista de empresas já verificadas.
+
+Não criar automaticamente unidades para todas elas.
+
+---
+
+# 13. EMPRESAS COM ATENÇÃO ESPECIAL EM JOINVILLE E REGIÃO
+
+Priorizar também empresas relevantes de Santa Catarina, especialmente Joinville e municípios próximos.
+
+Pesquisar e considerar:
+
+- Tupy.
+- WEG.
+- Nidec.
+- Embraco.
+- Schulz.
+- Ciser.
+- Docol.
+- Krona.
+- Tigre.
+- Wetzel.
+- Döhler.
+- Karsten.
+- Lepper.
+- Britânia.
+- Franklin Electric.
+- Tecnofibras.
+- Buschle & Lepper.
+- Portobello.
+- Grupo Dass.
+- Outras empresas industriais e comerciais relevantes da região.
+
+Não cadastrar empresas de software, serviços ou comércio como fábricas.
+
+Classificar cada estabelecimento conforme sua atividade real.
+
+Distinguir matriz, fábrica, escritório, centro logístico, loja e operação terceirizada.
+
+---
+
+# 14. CASO DE REFERÊNCIA: GRUPO DASS
+
+Utilizar o Grupo Dass como exemplo de validação da arquitetura.
+
+A estrutura deverá permitir representar:
+
+- Grupo empresarial.
+- Marcas relacionadas.
+- Empresas relacionadas.
+- Unidades industriais.
+- Unidades corporativas.
+- Unidades técnicas.
+- Centros de distribuição.
+- Lojas próprias.
+- Operações comerciais.
+
+Não limitar o Grupo Dass às fábricas.
+
+A mesma organização poderá ter uma unidade industrial na Bahia, uma unidade administrativa ou técnica em Santa Catarina, uma unidade de confecção ou produção em outro estado e lojas comerciais em diferentes regiões.
+
+Cada unidade deverá apresentar sua atividade específica.
+
+### Exemplo de estrutura
+
+Grupo:
+Grupo Dass.
+
+Estabelecimento:
+Santo Antônio de Jesus/BA.
+
+Tipo:
+Industrial.
+
+Estabelecimento:
+Saudades/SC.
+
+Tipo:
+Corporativo, técnico ou de pesquisa, conforme a natureza específica de cada instalação.
+
+Estabelecimento:
+Guarulhos/SP.
+
+Tipo:
+Unidade técnica ou produtiva, conforme atividade confirmada.
+
+Estabelecimento:
+Lojas comerciais.
+
+Tipo:
+Varejo.
+
+A classificação definitiva deverá utilizar as informações oficiais da empresa e outras fontes verificáveis.
+
+Não associar este cadastro à experiência profissional de qualquer usuário.
+
+Não utilizar informações pessoais de trabalhadores para preencher dados empresariais.
+
+---
+
+# 15. CASO DE REFERÊNCIA: EMPRESAS COM VÁRIAS MARCAS E SEGMENTOS
+
+O sistema deverá suportar estruturas mais complexas.
+
+### Exemplo: Whirlpool
+
+Grupo:
+Whirlpool.
+
+Marcas:
+Brastemp e Consul.
+
+Possíveis estabelecimentos:
+- Fábricas.
+- Escritórios.
+- Centros administrativos.
+- Centros logísticos.
+- Outras operações confirmadas.
+
+Uma unidade industrial deverá ser classificada como industrial.
+
+Uma unidade administrativa deverá ser classificada como administrativa.
+
+Não apresentar todas as unidades como fábricas.
+
+### Exemplo: Grupo Boticário
+
+Grupo:
+Grupo Boticário.
+
+Marcas:
+- O Boticário.
+- Eudora.
+- Quem Disse, Berenice?
+- Vult.
+- Outras marcas relacionadas, conforme confirmação.
+
+Possíveis estabelecimentos:
+- Fábricas.
+- Centros de distribuição.
+- Escritórios.
+- Centros de pesquisa.
+- Lojas próprias.
+- Franquias.
+- Centros administrativos.
+
+Não misturar lojas franqueadas com lojas próprias.
+
+### Exemplo: JBS
+
+Grupo:
+JBS.
+
+Marcas:
+- Friboi.
+- Seara.
+- Outras marcas relacionadas.
+
+Possíveis estabelecimentos:
+- Frigoríficos.
+- Unidades de processamento.
+- Fábricas.
+- Centros logísticos.
+- Escritórios.
+- Centros administrativos.
+
+Não atribuir automaticamente todas as marcas a todos os estabelecimentos.
+
+---
+
+# 16. FILTROS GERAIS DO DIRETÓRIO
+
+Criar uma área de filtros avançados.
+
+Filtros:
+
+- Grupo empresarial.
+- Empresa.
+- Marca.
+- País.
+- Estado.
+- Município.
+- Região.
+- Setor econômico.
+- Segmento.
+- Especialidade.
+- Tipo de estabelecimento.
+- Situação operacional.
+- Natureza da operação.
+- Tipo de vínculo: própria, franquia, parceria, concessão ou operação terceirizada.
+- Data da última verificação.
+
+Permitir combinar filtros.
+
+Exemplo:
+
+Mostrar todas as empresas de Joinville que possuem unidades industriais no segmento metalúrgico.
+
+Outro exemplo:
+
+Mostrar todas as lojas de varejo pertencentes a grupos empresariais com presença em Santa Catarina.
+
+Outro exemplo:
+
+Mostrar todos os centros de distribuição de empresas alimentícias em São Paulo.
+
+Os filtros deverão funcionar sobre os dados reais.
+
+Não criar filtros que não tenham correspondência com os dados cadastrados.
+
+---
+
+# 17. SISTEMA DE FONTES, VERIFICAÇÃO E CONFIABILIDADE
+
+A confiabilidade do diretório é fundamental.
+
+Cada informação deverá possuir origem rastreável.
+
+Criar estrutura de fontes.
+
+Campos:
+
+- Tipo de fonte.
+- Nome da fonte.
+- URL.
+- Data de consulta.
+- Data da informação, quando conhecida.
+- Informação confirmada.
+- Informação parcial.
+- Informação pendente.
+- Observações de verificação.
+
+### Hierarquia de fontes
+
+Priorizar:
+
+1. Site institucional oficial.
+2. Página oficial de unidades.
+3. Documentos oficiais.
+4. Registros públicos empresariais.
+5. Documentos governamentais.
+6. Relatórios anuais.
+7. Comunicados oficiais.
+8. Notícias de veículos confiáveis.
+9. Outras fontes verificáveis.
+
+Não utilizar páginas sem origem identificável como confirmação definitiva.
+
+### Estados de confiabilidade
+
+Criar os seguintes estados:
+
+- Confirmado por fonte oficial.
+- Confirmado por registro público.
+- Confirmado por fontes independentes.
+- Parcialmente confirmado.
+- Pendente de verificação.
+- Informação histórica.
+- Informação divergente.
+
+Não utilizar uma única marcação genérica para todos os níveis de confiança.
+
+### Histórico
+
+Registrar:
+
+- Quando a informação foi cadastrada.
+- Quando foi atualizada.
+- Qual campo foi alterado.
+- Qual fonte justificou a alteração.
+- Qual era o valor anterior.
+- Qual é o valor atual.
+
+Não apagar silenciosamente informações antigas.
+
+---
+
+# 18. SITUAÇÃO OPERACIONAL E HISTÓRICO DOS ESTABELECIMENTOS
+
+Cada estabelecimento deverá possuir uma situação própria.
+
+Opções:
+
+- Ativo.
+- Em implantação.
+- Temporariamente fechado.
+- Encerrado.
+- Desativado.
+- Situação desconhecida.
+- Pendente de confirmação.
+
+Permitir registrar:
+
+- Data de inauguração.
+- Data de início das atividades.
+- Data de encerramento.
+- Mudança de endereço.
+- Mudança de atividade.
+- Alteração de empresa responsável.
+- Mudança de marca.
+- Reestruturação.
+- Aquisição.
+- Incorporação.
+- Desmembramento.
+
+Uma unidade encerrada deverá continuar disponível no histórico, identificada como encerrada.
+
+Não excluir o estabelecimento do histórico por ter fechado.
+
+Não apresentar uma unidade histórica como ativa.
+
+---
+
+# 19. LOGOTIPOS E IDENTIDADE DAS EMPRESAS
+
+Utilizar logos oficiais.
+
+Priorizar:
+
+- Sites institucionais.
+- Materiais oficiais de identidade visual.
+- Repositórios oficiais da marca.
+- Arquivos SVG ou PNG de boa qualidade.
+
+Guardar:
+
+- Arquivo.
+- URL de origem.
+- Data da consulta.
+- Marca relacionada.
+- Empresa ou grupo relacionado.
+
+Não:
+
+- Inventar logotipos.
+- Misturar logos de empresas diferentes.
+- Usar logo de subsidiária como logo do grupo.
+- Distorcer proporções.
+- Aplicar cores que não pertencem à marca.
+- Utilizar imagens de baixa qualidade como se fossem oficiais.
+
+Quando não houver logo confirmado, utilizar um fallback tipográfico elegante com o nome da empresa.
+
+Identificar internamente os logos pendentes.
+
+---
+
+# 20. FOTOGRAFIAS DOS ESTABELECIMENTOS
+
+Permitir cadastrar fotografias de:
+
+- Fachada.
+- Entrada.
+- Instalações.
+- Área de atendimento.
+- Loja.
+- Fábrica.
+- Centro de distribuição.
+- Escritório.
+- Laboratório.
+
+Priorizar fotografias oficiais ou autorizadas.
+
+Cada imagem deverá possuir:
+
+- Estabelecimento relacionado.
+- Descrição.
+- Origem.
+- Data.
+- Autorização ou condição de uso, quando aplicável.
+- Situação de verificação.
+
+Não apresentar imagens genéricas como fotografias reais de uma unidade.
+
+Se não houver imagens, exibir uma representação neutra.
+
+Não usar imagens de uma fábrica de determinada cidade em outra unidade do mesmo grupo sem confirmação.
+
+---
+
+# 21. INTERFACE E ORGANIZAÇÃO VISUAL
+
+A interface deverá transmitir inteligência empresarial e organização de dados.
+
+A aparência deve ser moderna, profissional e limpa.
+
+Não criar uma interface visualmente carregada.
+
+Não exagerar em cartões, cores ou indicadores.
+
+Não transformar todas as informações em caixas.
+
+Utilizar hierarquia visual clara.
+
+## 21.1 Página de diretório
+
+Organização:
+
+Cabeçalho:
+- Título da área.
+- Campo de pesquisa.
+- Filtros.
+- Alternância entre visualização em lista e mapa.
+
+Área principal:
+- Resultados.
+- Nome.
+- Logo.
+- Tipo de registro.
+- Segmento.
+- Localização.
+- Quantidade de unidades.
+- Acesso ao perfil.
+
+## 21.2 Cartão de grupo empresarial
+
+Mostrar:
+
+- Logo.
+- Nome.
+- Descrição curta.
+- Segmentos.
+- Estados de atuação.
+- Quantidade de empresas.
+- Quantidade de unidades.
+- Marcas relacionadas.
+
+Não apresentar informações excessivas no cartão.
+
+## 21.3 Cartão de unidade
+
+Mostrar:
+
+- Nome da unidade.
+- Nome da empresa.
+- Grupo.
+- Cidade.
+- Estado.
+- Tipo de estabelecimento.
+- Atividade principal.
+- Situação.
+
+## 21.4 Perfil empresarial
+
+Organizar a informação em seções.
+
+Evitar páginas excessivamente longas e desorganizadas.
+
+Utilizar abas, listas expansíveis, filtros e painéis de detalhes quando apropriado.
+
+## 21.5 Responsividade
+
+A interface deverá funcionar em:
+
+- Computadores.
+- Notebooks.
+- Tablets.
+- Celulares.
+
+Em telas pequenas:
+
+- Transformar painéis laterais em painéis expansíveis.
+- Adaptar o mapa à largura disponível.
+- Evitar tabelas que ultrapassem a tela.
+- Priorizar leitura e navegação.
+- Manter os filtros acessíveis.
+- Garantir que os botões tenham área adequada para toque.
+
+---
+
+# 22. BANCO DE DADOS E MODELO RELACIONAL
+
+Implementar um modelo relacional consistente, respeitando o banco existente.
+
+Entidades recomendadas:
+
+1. business_groups.
+2. companies.
+3. brands.
+4. establishments.
+5. establishment_activities.
+6. economic_sectors.
+7. industrial_segments.
+8. activities.
+9. products_services.
+10. group_company_relationships.
+11. company_brand_relationships.
+12. company_establishments.
+13. brand_establishments.
+14. sources.
+15. establishment_sources.
+16. company_sources.
+17. group_sources.
+18. logos.
+19. establishment_images.
+20. geographic_locations.
+21. establishment_history.
+22. verification_records.
+23. classification_history.
+
+Os nomes são sugestões conceituais. Adaptar ao padrão de nomenclatura do projeto existente.
+
+### Regras técnicas
+
+- Identificadores únicos.
+- Chaves estrangeiras.
+- Integridade referencial.
+- Índices de pesquisa.
+- Controle de duplicidade.
+- Datas de criação e atualização.
+- Histórico de alterações.
+- Relacionamentos muitos-para-muitos quando necessário.
+- Exclusão lógica quando apropriado.
+- Validação de endereços.
+- Validação de coordenadas.
+
+Não armazenar todas as informações em uma única tabela.
+
+Não criar colunas genéricas contendo listas de nomes sem relacionamento estruturado.
+
+Não duplicar dados de grupo, empresa e marca em todos os estabelecimentos sem necessidade.
+
+Utilizar relacionamentos para recuperar as informações.
+
+---
+
+# 23. CONTROLE DE DUPLICIDADES
+
+Criar mecanismos para identificar:
+
+- Empresas com nomes semelhantes.
+- Marcas com nomes iguais.
+- Estabelecimentos cadastrados duas vezes.
+- Endereços duplicados.
+- Unidades que mudaram de nome.
+- Empresas incorporadas.
+- Grupos com estruturas societárias diferentes.
+- Filiais de uma mesma pessoa jurídica.
+
+A identificação de possíveis duplicidades não deverá resultar em fusão automática.
+
+Antes de unir dois registros, verificar:
+
+- CNPJ.
+- Razão social.
+- Endereço.
+- Grupo empresarial.
+- Histórico.
+- Relação societária.
+- Fontes.
+
+Quando não houver certeza, manter os registros separados e sinalizar para revisão.
+
+---
+
+# 24. ADMINISTRAÇÃO DO CADASTRO
+
+Criar uma área administrativa para manter o diretório atualizado.
+
+Funcionalidades:
+
+- Cadastrar grupo empresarial.
+- Editar grupo.
+- Cadastrar empresa.
+- Relacionar empresa a grupo.
+- Cadastrar marca.
+- Relacionar marca a empresa.
+- Cadastrar estabelecimento.
+- Relacionar estabelecimento a empresa.
+- Relacionar estabelecimento a grupo.
+- Relacionar estabelecimento a marca.
+- Classificar atividades.
+- Inserir endereço.
+- Validar coordenadas.
+- Adicionar fontes.
+- Adicionar imagens.
+- Atualizar situação operacional.
+- Registrar histórico.
+- Identificar duplicidades.
+- Revisar dados pendentes.
+
+A administração deverá permitir filtrar os registros por situação de verificação.
+
+Criar indicadores internos:
+
+- Registros completos.
+- Registros incompletos.
+- Endereços pendentes.
+- Coordenadas pendentes.
+- Logos pendentes.
+- Fontes pendentes.
+- Possíveis duplicidades.
+- Unidades com situação desconhecida.
+- Registros desatualizados.
+
+Não permitir que informações pendentes sejam apresentadas como confirmadas.
+
+---
+
+# 25. IMPORTAÇÃO DE DADOS EM LOTE
+
+Permitir importação de empresas, grupos, marcas e unidades.
+
+A importação deverá aceitar formatos compatíveis com a infraestrutura do projeto.
+
+Antes de importar:
+
+1. Validar campos.
+2. Verificar relacionamentos.
+3. Verificar duplicidades.
+4. Verificar endereços.
+5. Verificar tipos de unidade.
+6. Identificar registros incompletos.
+7. Mostrar prévia.
+8. Solicitar confirmação.
+9. Executar a importação.
+10. Apresentar relatório.
+
+Não importar automaticamente registros com relacionamentos ambíguos.
+
+Permitir identificar erros por linha.
+
+Não perder os dados de uma importação anterior.
+
+Criar mecanismo de atualização de registros existentes sem duplicá-los.
+
+---
+
+# 26. DESEMPENHO E ESCALABILIDADE
+
+O diretório poderá crescer para milhares ou dezenas de milhares de estabelecimentos.
+
+Por isso:
+
+- Utilizar paginação.
+- Utilizar carregamento sob demanda.
+- Criar índices adequados.
+- Evitar consultas repetitivas desnecessárias.
+- Otimizar pesquisa.
+- Utilizar agrupamento de marcadores.
+- Carregar fotografias sob demanda.
+- Evitar carregar todas as unidades de uma vez.
+- Manter filtros eficientes.
+- Utilizar cache quando apropriado.
+- Evitar duplicação de consultas ao banco.
+
+O mapa deverá suportar expansão nacional.
+
+A arquitetura deverá permitir futura expansão para outros países, sem exigir reconstrução completa.
+
+---
+
+# 27. SEGURANÇA, PRIVACIDADE E RESPONSABILIDADE
+
+O diretório deverá utilizar informações empresariais e institucionais.
+
+Não cadastrar:
+
+- CPF de trabalhadores.
+- Telefones pessoais.
+- Endereços residenciais.
+- Informações privadas de funcionários.
+- Dados de identificação de pessoas sem necessidade.
+- Informações confidenciais de empresas.
+- Dados obtidos por acesso não autorizado.
+
+Utilizar somente informações apropriadas para divulgação pública.
+
+Distinguir dados empresariais públicos de dados privados.
+
+Não publicar informações não verificadas como fatos.
+
+---
+
+# 28. O QUE NÃO DEVE SER IMPLEMENTADO NESTA ETAPA
+
+Esta etapa trata exclusivamente da arquitetura, do cadastro e da visualização empresarial.
+
+Não desenvolver agora:
+
+- Sistema de avaliações.
+- Comentários de trabalhadores.
+- Notas de empresas.
+- Rankings de melhores e piores empregadores.
+- Depoimentos.
+- Reclamações.
+- Salários.
+- Benefícios.
+- Relatos de funcionários.
+- Estatísticas de satisfação.
+- Indicadores de clima organizacional.
+- Conteúdo fictício para preencher páginas.
+
+Essas funcionalidades pertencem a outras partes do Empregômetro.
+
+A estrutura empresarial deverá estar preparada para se relacionar futuramente com essas informações, mas não deverá criá-las agora.
+
+Não utilizar dados simulados como se fossem dados reais.
+
+Não apresentar contagens fictícias.
+
+Não criar avaliações demonstrativas.
+
+Não inventar unidades para deixar o mapa visualmente preenchido.
+
+---
+
+# 29. CRITÉRIOS DE ACEITAÇÃO E TESTES OBRIGATÓRIOS
+
+A implementação somente será considerada concluída quando os seguintes cenários funcionarem.
+
+### Teste 1 — Grupo empresarial com várias fábricas
+
+Pesquisar Grupo Dass.
+
+Abrir seu perfil.
+
+Visualizar suas unidades.
+
+Selecionar uma fábrica na Bahia.
+
+Consultar as informações específicas.
+
+Acessar outra fábrica em outro estado.
+
+Confirmar que as duas unidades permanecem relacionadas ao mesmo grupo.
+
+### Teste 2 — Grupo com fábrica, escritório e loja
+
+Cadastrar um grupo com:
+
+- Fábrica.
+- Escritório administrativo.
+- Centro de distribuição.
+- Loja própria.
+- Loja franqueada.
+
+Confirmar que cada estabelecimento possui classificação independente.
+
+Confirmar que o perfil do grupo mostra todos os tipos de unidades.
+
+### Teste 3 — Unidade com várias atividades
+
+Cadastrar uma fábrica que também possui administração e armazenamento.
+
+Confirmar que existe apenas um estabelecimento, com uma atividade principal e várias atividades secundárias.
+
+### Teste 4 — Marca com diferentes operações
+
+Pesquisar uma marca.
+
+Abrir o perfil.
+
+Identificar o grupo e a empresa responsável.
+
+Visualizar as unidades relacionadas à marca.
+
+Confirmar que lojas de terceiros não são apresentadas como unidades próprias.
+
+### Teste 5 — Pesquisa geográfica
+
+Pesquisar Joinville/SC.
+
+Mostrar as empresas e estabelecimentos cadastrados na cidade.
+
+Filtrar por indústria.
+
+Filtrar por comércio.
+
+Filtrar por logística.
+
+Confirmar que os filtros funcionam corretamente.
+
+### Teste 6 — Mapa
+
+Abrir o mapa nacional.
+
+Filtrar por um grupo empresarial.
+
+Visualizar somente suas unidades.
+
+Selecionar um marcador.
+
+Abrir a página correspondente.
+
+Selecionar uma unidade na lista.
+
+Confirmar que o mapa centraliza a localização.
+
+### Teste 7 — Unidade encerrada
+
+Cadastrar uma unidade histórica.
+
+Marcar como encerrada.
+
+Confirmar que ela permanece no histórico, mas não aparece como unidade ativa.
+
+### Teste 8 — Dados pendentes
+
+Cadastrar uma unidade com endereço incompleto.
+
+Confirmar que ela aparece como pendente de verificação.
+
+Não posicionar marcador em coordenada inventada.
+
+### Teste 9 — Duplicidade
+
+Tentar cadastrar novamente um estabelecimento já existente.
+
+Confirmar que o sistema alerta sobre possível duplicidade.
+
+Não realizar fusão automática.
+
+### Teste 10 — Responsividade
+
+Testar todas as páginas em:
+
+- Desktop.
+- Notebook.
+- Tablet.
+- Celular.
+
+Confirmar que pesquisa, filtros, navegação, mapas e páginas individuais funcionam adequadamente.
+
+### Teste 11 — Preservação dos dados
+
+Confirmar que os registros anteriores continuam disponíveis.
+
+Confirmar que avaliações, usuários e outras informações existentes não foram apagados ou alterados indevidamente.
+
+---
+
+# 30. RESULTADO FINAL ESPERADO
+
+O resultado deverá ser um diretório empresarial nacional completo, organizado e escalável.
+
+O usuário deverá conseguir:
+
+1. Pesquisar uma empresa.
+2. Abrir seu perfil nacional.
+3. Conhecer o grupo empresarial.
+4. Identificar suas empresas.
+5. Conhecer suas marcas.
+6. Descobrir os segmentos em que atua.
+7. Visualizar suas fábricas.
+8. Visualizar suas lojas.
+9. Encontrar escritórios e centros administrativos.
+10. Encontrar centros de distribuição.
+11. Encontrar unidades técnicas e de pesquisa.
+12. Identificar a atividade específica de cada estabelecimento.
+13. Consultar endereços e localizações.
+14. Navegar entre unidades de diferentes cidades e estados.
+15. Explorar a presença empresarial no mapa.
+16. Filtrar empresas e estabelecimentos por região e atividade.
+17. Consultar a origem e a confiabilidade das informações.
+
+A plataforma deverá deixar evidente que uma empresa não é apenas seu nome ou sua sede.
+
+Ela pode ser uma estrutura complexa, com várias empresas, marcas, operações, segmentos e estabelecimentos.
+
+Cada local deve representar corretamente o que acontece naquela localização.
+
+O sistema deverá ser construído para suportar empresas pequenas, médias, grandes grupos nacionais e multinacionais.
+
+A prioridade é a precisão dos dados, a clareza dos relacionamentos, a qualidade da navegação e a possibilidade de expansão.
+
+**INSTRUÇÃO FINAL À IA DE DESENVOLVIMENTO:**
+
+Antes de alterar qualquer arquivo, analise o projeto existente e apresente um diagnóstico técnico da estrutura atual.
+
+Depois, implemente a solução aproveitando os componentes e estruturas já existentes.
+
+Não reduza o escopo descrito.
+
+Não substitua funcionalidades por demonstrações estáticas.
+
+Não simule integrações que não estejam funcionando.
+
+Não preencha o banco com informações inventadas.
+
+Quando uma informação não puder ser confirmada, deixe-a pendente.
+
+Quando uma funcionalidade depender de uma API, serviço externo ou configuração ainda não disponível, identifique essa dependência e não apresente a funcionalidade como concluída.
+
+Entregue uma implementação funcional, integrada, responsiva e preparada para expansão nacional.

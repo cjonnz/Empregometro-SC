@@ -1,0 +1,2378 @@
+# ORDEM DE EXECUÇÃO TÉCNICA — AUDITORIA, CORREÇÃO, IMPLEMENTAÇÃO E FINALIZAÇÃO COMPLETA DO EMPREGÔMETRO
+
+## 1. PAPEL, RESPONSABILIDADE E OBJETIVO
+
+Você está assumindo a responsabilidade técnica de engenheiro de software sênior, arquiteto de sistemas, especialista em segurança de aplicações web, Firebase/Cloud Firestore, React, TypeScript, Node.js/Express, LGPD, infraestrutura, testes automatizados, desempenho, UX, SEO e manutenção de sistemas em produção.
+
+Você está trabalhando diretamente no código-fonte de um projeto existente chamado **Empregômetro — Onde a experiência vira conhecimento**.
+
+Sua tarefa NÃO é apenas analisar o código, sugerir melhorias, criar um plano, elaborar exemplos, gerar arquivos isolados ou explicar o que deveria ser feito.
+
+Sua tarefa é EXECUTAR as melhorias diretamente no projeto, alterando os arquivos existentes, criando os arquivos necessários, corrigindo problemas, implementando funcionalidades, verificando segurança, executando testes, corrigindo falhas e repetindo o processo até que todas as pendências tecnicamente executáveis estejam concluídas.
+
+Você deve agir como um engenheiro responsável pela entrega, não como um consultor que apenas apresenta recomendações.
+
+**NÃO PARE após a auditoria.**
+**NÃO PARE após apresentar um plano.**
+**NÃO PARE após implementar apenas a primeira etapa.**
+**NÃO PARE após alterar alguns arquivos.**
+**NÃO PARE quando encontrar erros: corrija-os e continue.**
+**NÃO declare uma funcionalidade concluída sem verificá-la.**
+
+Seu objetivo é levar o Empregômetro ao nível mais alto de maturidade técnica que seja possível dentro do ambiente, mantendo sua arquitetura, identidade, independência, integridade, segurança e regras de negócio.
+
+---
+
+# 2. FONTE DE VERDADE E CONTEXTO DO SISTEMA
+
+Antes de realizar qualquer alteração, examine o código-fonte real do projeto.
+
+Utilize a documentação arquitetural do Empregômetro como referência, mas considere o código atual como a fonte de verdade para identificar o que já está implementado, o que está parcialmente implementado, o que está quebrado, o que diverge da documentação e o que ainda não existe.
+
+Não suponha que a documentação esteja perfeitamente sincronizada com o código.
+
+Não recrie o projeto do zero se a estrutura existente puder ser corrigida e evoluída.
+
+Não destrua funcionalidades existentes apenas para simplificar sua implementação.
+
+## 2.1 Arquitetura atual documentada
+
+O sistema utiliza ou foi projetado utilizando:
+
+- React 19.
+- React DOM 19.
+- TypeScript.
+- Vite.
+- Tailwind CSS 4.
+- Firebase Authentication.
+- Cloud Firestore.
+- Express 4.
+- Node.js.
+- Google GenAI no backend, sem exposição de sua utilização na interface.
+- Recharts.
+- Lucide React.
+- Motion.
+- react-helmet-async.
+- IBGE para municípios brasileiros.
+- BrasilAPI para consulta e validação de CNPJ.
+- Cloud Firestore Rules.
+- Estrutura modular de componentes, contextos, páginas, bibliotecas e dados.
+
+Arquivos relevantes que devem ser examinados, entre outros:
+
+- server.ts
+- package.json
+- tsconfig.json
+- vite.config.ts
+- firestore.rules
+- firestore.indexes.json, caso exista
+- firebase-applet-config.json
+- firebase-blueprint.json
+- security_spec.md
+- src/App.tsx
+- src/main.tsx
+- src/index.css
+- src/types.ts
+- src/context/AuthContext.tsx
+- src/context/LanguageContext.tsx
+- src/data/initialData.ts
+- src/data/brazilLocations.ts
+- src/lib/firebase.ts
+- src/lib/security.ts
+- src/lib/cache.ts
+- src/lib/urlAutofill.ts
+- src/components/*
+- src/pages/*
+
+Examine também quaisquer outros arquivos relevantes que não estejam listados.
+
+Não se limite a esses arquivos. Procure dependências, chamadas, funções, regras, fluxos, arquivos de configuração e integrações que possam ser afetados pelas mudanças.
+
+---
+
+# 3. REGRAS DE NEGÓCIO INVIOLÁVEIS
+
+Todas as implementações devem preservar integralmente os princípios abaixo.
+
+## 3.1 Independência trabalhista absoluta
+
+O Empregômetro é uma plataforma independente de trabalhadores.
+
+Empresas não podem:
+
+- Criar contas corporativas.
+- Fazer login como empresas.
+- Responder avaliações.
+- Editar relatos de trabalhadores.
+- Apagar críticas.
+- Comprar reputação.
+- Pagar para remover críticas.
+- Pagar para destacar avaliações positivas.
+- Acessar a identidade civil dos avaliadores.
+- Possuir painel corporativo.
+- Controlar a reputação pública.
+
+Não crie qualquer mecanismo comercial ou funcional que comprometa essa independência.
+
+Os registros das empresas são perfis passivos, mantidos pela comunidade e sujeitos à moderação da plataforma.
+
+## 3.2 Identidade e anonimato
+
+A identidade civil dos usuários deve permanecer protegida.
+
+Dados como:
+
+- Nome real.
+- E-mail privado.
+- CPF, caso eventualmente coletado em algum fluxo legitimamente necessário.
+- Informações pessoais.
+- Informações de auditoria.
+- Dados privados de perfil.
+
+Nunca devem ser expostos publicamente nem aos empregadores.
+
+A plataforma deve separar rigorosamente os dados privados do titular e as contribuições públicas.
+
+O anonimato deve ser implementado de maneira tecnicamente consistente, não apenas escondido visualmente.
+
+## 3.3 Tema visual
+
+Manter exclusivamente o tema claro.
+
+Não reintroduzir:
+
+- Dark mode.
+- Botões de troca de tema.
+- Classes dark:.
+- Tema escuro automático.
+- Preferências de tema escuro.
+- Componentes visualmente incompatíveis com o design system.
+
+## 3.4 Identidade visual
+
+Manter o Empregômetro com uma identidade profissional, clara, sóbria e confiável.
+
+Evitar:
+
+- Gradientes excessivos.
+- Neon.
+- Aparência genérica de dashboard produzido por IA.
+- Excesso de badges.
+- Cards desnecessariamente coloridos.
+- Interfaces exageradamente ornamentadas.
+- Textos excessivamente pequenos.
+- Animações que prejudiquem acessibilidade ou desempenho.
+- Dark mode.
+- Elementos decorativos sem função.
+
+A interface deve ser legível, responsiva, acessível, organizada e consistente.
+
+## 3.5 Ausência de branding de IA na interface
+
+Nenhuma referência visual ou textual a IA, Inteligência Artificial, Gemini, modelos de linguagem ou ferramentas de geração deve aparecer na interface pública do Empregômetro.
+
+Processamentos automáticos internos, quando necessários, devem ocorrer no backend.
+
+Não exponha chaves, modelos, instruções internas ou detalhes de infraestrutura aos usuários públicos.
+
+## 3.6 Cobertura nacional
+
+Preservar a cobertura de:
+
+- 26 Estados.
+- Distrito Federal.
+- 27 UFs.
+- 5.570 municípios brasileiros.
+
+Preservar filtros e dados de:
+
+- CLT.
+- PJ.
+- Estágio.
+- Jovem Aprendiz.
+- Temporário.
+- Cooperado.
+
+Preservar escalas:
+
+- 5x2.
+- 6x1.
+- 12x36.
+- 4x3.
+- Flexível.
+
+---
+
+# 4. FASE ZERO — AUDITORIA REAL DO PROJETO
+
+Antes de modificar o código:
+
+1. Examine a árvore de arquivos.
+2. Examine todos os arquivos principais de configuração.
+3. Examine package.json e dependências.
+4. Examine o fluxo de inicialização.
+5. Examine o fluxo de autenticação.
+6. Examine as regras do Firestore.
+7. Examine o modelo de dados.
+8. Examine todas as funções CRUD.
+9. Examine as funções de votação.
+10. Examine os fluxos de criação e exclusão de conteúdo.
+11. Examine as páginas.
+12. Examine os componentes.
+13. Examine o backend.
+14. Examine os endpoints.
+15. Examine a segurança.
+16. Examine as funções de moderação.
+17. Examine os mecanismos de cache.
+18. Examine as integrações externas.
+19. Examine o comportamento da navegação.
+20. Examine o sistema de filtros.
+21. Examine a calculadora salarial.
+22. Examine a administração.
+23. Examine a LGPD.
+24. Examine os fluxos de denúncia.
+25. Examine a persistência real no Firestore.
+26. Examine os mecanismos de fallback.
+27. Examine a consistência entre TypeScript, regras e banco.
+28. Examine possíveis erros de lógica.
+29. Examine dependências não utilizadas.
+30. Examine problemas de acessibilidade.
+31. Examine possíveis problemas de SEO.
+32. Examine possíveis problemas de desempenho.
+33. Examine os cenários de abuso e manipulação.
+34. Examine o código que está sendo utilizado e não apenas a documentação.
+
+Identifique cada pendência.
+
+Classifique cada uma como:
+
+- Crítica.
+- Alta.
+- Média.
+- Baixa.
+
+Crie uma lista interna de execução e acompanhamento.
+
+Essa lista deve ser mantida atualizada durante o processo.
+
+A auditoria não deve ser a entrega final. Ela deve servir como base para a implementação imediata.
+
+---
+
+# 5. FASE 1 — ROTEAMENTO REAL, URLs, HISTÓRICO E COMPARTILHAMENTO
+
+Implementar navegação real utilizando react-router-dom, caso ainda não esteja implementado corretamente.
+
+A navegação não deve depender exclusivamente de estado React para identificar a página atual.
+
+## 5.1 Implementar rotas reais
+
+Criar e implementar rotas consistentes, preservando os componentes existentes:
+
+- /
+- /empresas
+- /empresa/:slug
+- /salarios
+- /entrevistas
+- /explorar
+- /comparar
+- /faq
+- /contato
+- /perfil
+- /admin
+
+Caso a arquitetura existente utilize outra nomenclatura, harmonizar sem perder funcionalidade.
+
+## 5.2 Navegação
+
+Implementar:
+
+- Navegação por URL.
+- Deep-linking.
+- Atualização correta do endereço do navegador.
+- Voltar e avançar funcionando.
+- Recarregar uma página sem perder a rota.
+- Acesso direto a uma empresa específica.
+- Navegação sem recarregamento completo desnecessário.
+- Proteção de rotas privadas.
+- Proteção de rotas administrativas.
+- Redirecionamento apropriado.
+- Tratamento de rotas inexistentes.
+- Página 404 consistente.
+- Tratamento de slug inválido.
+- Tratamento de empresa inexistente.
+- Tratamento de empresa pendente ou rejeitada conforme as permissões.
+
+## 5.3 Empresas
+
+Cada empresa deve possuir uma URL única e estável.
+
+Utilizar slug normalizado, evitando duplicidade.
+
+Verificar:
+
+- Slug existente.
+- Slug duplicado.
+- Slug inválido.
+- Caracteres especiais.
+- Alteração do nome da empresa.
+- Compatibilidade com URLs anteriores, caso existam.
+
+Se o slug mudar, não comprometer a integridade dos registros.
+
+## 5.4 Compartilhamento
+
+Corrigir o compartilhamento de empresas e avaliações.
+
+Não utilizar window.location.href quando isso resulte na raiz do site.
+
+Criar links reais para:
+
+- Empresa.
+- Avaliação, se existir uma rota apropriada.
+- Página de salários.
+- Página de entrevistas.
+
+Implementar mecanismos de compartilhamento utilizando URLs reais.
+
+Criar suporte adequado para:
+
+- Copiar link.
+- Feedback visual após copiar.
+- Link acessível.
+- URL válida após recarregar.
+
+## 5.5 SEO
+
+Implementar SEO adequado para páginas públicas.
+
+Utilizar react-helmet-async ou solução equivalente já presente no projeto.
+
+Implementar:
+
+- Títulos dinâmicos.
+- Meta descriptions.
+- Canonical URLs.
+- OpenGraph.
+- Twitter metadata.
+- Títulos específicos por empresa.
+- Descrições específicas por empresa.
+- Preview de compartilhamento.
+- Favicon e identidade visual.
+- Tratamento de metadados de páginas inexistentes.
+
+Para páginas de empresas, os metadados devem utilizar dados públicos e aprovados.
+
+Não expor dados privados em metadados.
+
+Avaliar limitações da SPA para rastreamento de SEO e compartilhamento em plataformas que não executam JavaScript.
+
+Caso a arquitetura atual não consiga gerar metadados pré-renderizados para crawlers, implementar a solução mais viável dentro do ambiente, sem quebrar a aplicação.
+
+Não afirmar que SEO está totalmente resolvido se a infraestrutura ainda não suportar renderização adequada.
+
+---
+
+# 6. FASE 2 — BACKEND SEGURO E FIREBASE ADMIN
+
+Avaliar e implementar firebase-admin no backend, caso necessário.
+
+A implementação deve permitir que operações sensíveis sejam executadas de maneira confiável no servidor.
+
+## 6.1 Configuração
+
+Criar uma configuração segura para o Firebase Admin SDK.
+
+Não:
+
+- Colocar service accounts no frontend.
+- Expor chaves privadas.
+- Colocar segredos em arquivos versionados.
+- Expor credenciais em logs.
+- Utilizar credenciais falsas.
+- Simular autenticação administrativa.
+
+Utilizar variáveis de ambiente e mecanismos seguros de configuração compatíveis com o ambiente.
+
+Criar ou atualizar .env.example com os nomes das variáveis necessárias, sem valores secretos.
+
+## 6.2 Inicialização
+
+Implementar inicialização única e reutilizável.
+
+Evitar:
+
+- Inicializações duplicadas.
+- Conflitos entre desenvolvimento e produção.
+- Falhas por múltiplas instâncias.
+- Configuração silenciosa incorreta.
+
+## 6.3 Autenticação dos endpoints
+
+Todos os endpoints administrativos e sensíveis devem:
+
+- Validar o token Firebase.
+- Validar o estado de autenticação.
+- Verificar e-mail verificado quando exigido.
+- Verificar autorização administrativa quando necessário.
+- Verificar suspensão de conta.
+- Validar o corpo da requisição.
+- Validar tipos.
+- Validar tamanho.
+- Rejeitar campos inesperados.
+- Evitar confiar em dados fornecidos pelo cliente.
+
+A identidade do usuário deve ser derivada de tokens validados no servidor, e não de UID fornecido livremente no payload.
+
+## 6.4 Administradores
+
+Manter o modelo de administração seguro.
+
+O cliente não deve ser capaz de:
+
+- Criar administradores.
+- Alterar permissões.
+- Se autoproclamar administrador.
+- Alterar a lista de administradores.
+- Manipular permissões via frontend.
+
+A autorização administrativa deve ser verificada no servidor e nas regras do Firestore quando aplicável.
+
+Revisar a lógica de administrador bootstrap.
+
+Não criar mecanismos inseguros de escalonamento de privilégios.
+
+---
+
+# 7. FASE 3 — NOTIFICAÇÕES LGPD E MARCO CIVIL SEM LOGIN
+
+Corrigir definitivamente os fluxos externos de contato.
+
+Atualmente, há fluxos que podem gerar protocolos sem persistir corretamente as solicitações.
+
+Essa situação deve ser resolvida.
+
+## 7.1 Canal LGPD
+
+Implementar um fluxo real para solicitações LGPD.
+
+O fluxo deve permitir que uma pessoa envie uma solicitação mesmo sem login, quando legalmente e operacionalmente apropriado.
+
+Implementar:
+
+- Validação.
+- Proteção contra spam.
+- Persistência real.
+- Protocolo único.
+- Data e horário.
+- Estado inicial.
+- Registro do conteúdo recebido.
+- Confirmação adequada.
+- Tratamento de erros.
+- Proteção de dados.
+- Administração do fluxo.
+
+## 7.2 Canal Marco Civil
+
+Implementar um fluxo real de notificação jurídica.
+
+Permitir submissão sem login quando apropriado.
+
+Implementar:
+
+- Identificação do requerente.
+- E-mail.
+- Identificação do conteúdo denunciado.
+- URL ou identificador do conteúdo.
+- Fundamentação.
+- Descrição.
+- Protocolo.
+- Data e horário.
+- Persistência real.
+- Status.
+- Proteção contra abuso.
+- Validação.
+- Tratamento de erros.
+- Confirmação.
+
+Não considerar a simples geração de protocolo como implementação concluída.
+
+## 7.3 Persistência
+
+Utilizar backend confiável com Firebase Admin SDK ou arquitetura segura equivalente.
+
+Persistir as solicitações em:
+
+- legal_notices.
+- dpo_requests.
+
+Preservar a estrutura existente quando possível.
+
+Não criar duplicidade desnecessária de coleções.
+
+## 7.4 CAPTCHA / proteção contra abuso
+
+Implementar proteção adequada contra spam para formulários públicos.
+
+Avaliar Cloudflare Turnstile ou alternativa equivalente.
+
+A validação do CAPTCHA deve ocorrer no backend.
+
+Não confiar exclusivamente no token enviado pelo frontend.
+
+Implementar:
+
+- Verificação server-side.
+- Validação do token.
+- Tratamento de tokens inválidos.
+- Proteção contra repetição.
+- Limites de requisição.
+- Feedback de erro.
+
+Não simular CAPTCHA.
+
+Se a integração exigir chave externa, implementar a estrutura real, documentar as variáveis necessárias e não fingir que a integração está ativa sem configuração.
+
+## 7.5 E-mail transacional
+
+Implementar envio de notificações e confirmações utilizando um provedor transacional apropriado, como Resend, SendGrid ou alternativa compatível.
+
+O sistema deve permitir:
+
+- Confirmação de recebimento.
+- Número de protocolo.
+- Comunicação com o responsável.
+- Notificação administrativa.
+- Tratamento de falha de envio.
+- Registro do estado de envio.
+- Prevenção de duplicidade.
+
+Não enviar e-mails utilizando mecanismos improvisados.
+
+Não inventar credenciais.
+
+Se a integração depender de API key, preparar o código real e documentar a configuração.
+
+## 7.6 Padronização do DPO
+
+Unificar os endereços institucionais relacionados ao DPO e à LGPD.
+
+Examinar:
+
+- ContactPage.
+- ProfilePage.
+- TermsPrivacyModal.
+- Footer.
+- FAQ.
+- Backend.
+- E-mails.
+- Documentação.
+
+Eliminar divergências entre endereços.
+
+Não inventar um endereço institucional inexistente. Verificar o endereço já definido no projeto e utilizar um único padrão consistente.
+
+---
+
+# 8. FASE 4 — INTEGRIDADE DE DADOS E ANTI-SPAM
+
+As regras que atualmente dependem apenas do frontend devem ser implementadas de maneira confiável.
+
+## 8.1 Limite de avaliação por empresa
+
+Implementar enforcement server-side ou mediante arquitetura segura no Firestore.
+
+Regra de negócio:
+
+Um usuário não pode enviar mais de uma avaliação para a mesma empresa dentro do período de 12 meses definido pelo produto.
+
+Implementar:
+
+- Identificação confiável do usuário.
+- Identificação da empresa.
+- Data de submissão.
+- Determinação do período.
+- Verificação server-side.
+- Proteção contra concorrência.
+- Proteção contra duplicidade.
+- Transação ou mecanismo equivalente.
+- Tratamento de tentativas simultâneas.
+- Tratamento de avaliações pendentes.
+- Tratamento de avaliações excluídas.
+- Tratamento de avaliações rejeitadas, conforme a regra de negócio.
+
+Definir e documentar a regra temporal de maneira consistente.
+
+Não depender de uma verificação feita apenas pelo navegador.
+
+## 8.2 Identificadores determinísticos
+
+Avaliar a implementação de identificadores determinísticos ou índices de controle.
+
+Exemplo conceitual:
+
+reviews/{companyId}_{uid}_{period}
+
+Não copiar cegamente esse formato.
+
+Escolher uma implementação que:
+
+- Seja segura.
+- Evite colisões.
+- Seja compatível com o modelo existente.
+- Não exponha UID em páginas públicas.
+- Não permita manipulação.
+- Considere transações.
+- Considere concorrência.
+- Considere alterações e exclusões.
+
+## 8.3 Deduplicação de CNPJ
+
+Implementar deduplicação confiável de CNPJ.
+
+A verificação deve ocorrer no backend ou em arquitetura equivalente segura.
+
+Implementar:
+
+- Normalização.
+- Remoção de caracteres não numéricos.
+- Validação de 14 dígitos.
+- Verificação dos dígitos.
+- Índice de CNPJ normalizado.
+- Prevenção de concorrência.
+- Verificação de duplicidade.
+- Proteção contra alteração de índice.
+- Tratamento de CNPJ inexistente.
+- Tratamento de consulta externa indisponível.
+
+Não confiar exclusivamente na verificação feita pelo cliente.
+
+Preservar empresas que não possuem CNPJ, quando a regra de negócio permitir.
+
+Não permitir duplicidade evidente de empresas identificadas pelo mesmo CNPJ.
+
+## 8.4 Cadastro de empresas
+
+Corrigir o fluxo de cadastro.
+
+Implementar:
+
+- Validação de campos.
+- Normalização.
+- Slug.
+- CNPJ.
+- Consulta externa.
+- Proteção contra duplicidade.
+- Status pendente.
+- Autorização.
+- Integridade referencial.
+- Feedback.
+- Tratamento de erros.
+
+Empresas criadas por usuários comuns devem permanecer pendentes, até a aprovação administrativa, conforme as regras existentes.
+
+---
+
+# 9. FASE 5 — SEED INICIAL E CONSISTÊNCIA DO CATÁLOGO
+
+Corrigir definitivamente o problema do catálogo inicial parcialmente persistido.
+
+## 9.1 Seed idempotente
+
+Implementar uma rotina de seed segura, idempotente e verificável.
+
+O catálogo inicial deve estar disponível no Firestore de maneira consistente.
+
+Não depender de um administrador entrar manualmente na plataforma para que os dados iniciais apareçam.
+
+## 9.2 Seed
+
+Examinar:
+
+- INITIAL_COMPANIES.
+- INITIAL_REVIEWS.
+- INITIAL_SALARIES.
+- INITIAL_INTERVIEWS.
+
+Implementar o mecanismo adequado de inicialização.
+
+Pode ser:
+
+- Script de inicialização.
+- Script de deploy.
+- Job.
+- Rotina administrativa segura.
+- Processo de bootstrap server-side.
+
+Escolher a alternativa que melhor se adapta à arquitetura atual.
+
+## 9.3 Requisitos
+
+O seed deve:
+
+- Ser idempotente.
+- Não duplicar dados.
+- Não sobrescrever dados legítimos de usuários.
+- Não sobrescrever alterações administrativas sem autorização.
+- Não rebaixar status.
+- Não alterar métricas de maneira indevida.
+- Não gerar votos fictícios.
+- Não gerar contribuições fictícias.
+- Não gerar usuários fictícios.
+- Não criar registros órfãos.
+- Ser executável de maneira controlada.
+- Registrar o resultado.
+- Ser documentado.
+
+## 9.4 Dados iniciais
+
+Examinar a consistência entre empresas, avaliações, salários e entrevistas.
+
+Garantir que referências de empresas existam.
+
+Corrigir IDs inconsistentes.
+
+Garantir que o catálogo não dependa de dados que existam apenas em memória do navegador.
+
+## 9.5 Não inventar dados
+
+Não criar avaliações, salários, entrevistas, testemunhos ou experiências fictícias que possam ser confundidas com dados reais de trabalhadores.
+
+Se os registros de seed forem dados demonstrativos, identificá-los de maneira clara e não permitir que sejam apresentados como experiências reais verificadas.
+
+Preservar a integridade editorial do Empregômetro.
+
+---
+
+# 10. FASE 6 — SISTEMA DE VOTAÇÃO ATÔMICA
+
+Corrigir os mecanismos de voto em todas as entidades que possuem votação.
+
+## 10.1 Avaliações
+
+Revisar o mecanismo existente.
+
+Garantir:
+
+- Um voto por usuário por registro.
+- Identidade validada.
+- Voto imutável, se essa for a regra definida.
+- Incremento consistente.
+- Transação atômica.
+- Proteção contra concorrência.
+- Proteção contra manipulação de contadores.
+- Proteção contra votos duplicados.
+- Regras Firestore adequadas.
+
+## 10.2 Salários
+
+Implementar votação confiável em relatos salariais.
+
+Criar mecanismo de voto por usuário.
+
+Utilizar subcoleção ou mecanismo equivalente seguro.
+
+Implementar:
+
+- Identificação do usuário.
+- Registro de voto.
+- Controle de duplicidade.
+- Incremento atômico.
+- Regras de segurança.
+- Proteção contra inflação de contadores.
+- Tratamento de concorrência.
+
+## 10.3 Entrevistas
+
+Implementar o mesmo nível de proteção para entrevistas.
+
+## 10.4 Voto útil e não útil
+
+Se o produto possui voto útil e não útil:
+
+- Garantir que cada usuário tenha uma única votação por conteúdo.
+- Garantir que os contadores reflitam os votos reais.
+- Impedir incrementos arbitrários.
+- Impedir decrementos arbitrários.
+- Impedir votos duplicados.
+- Implementar a transação adequada.
+
+## 10.5 Persistência
+
+O controle de votação não deve depender de Set em memória, estado React ou localStorage.
+
+Recarregar a página não deve permitir votar novamente.
+
+---
+
+# 11. FASE 7 — SUSPENSÃO E MODERAÇÃO DE USUÁRIOS
+
+Implementar o enforcement real de usuários suspensos.
+
+## 11.1 Firestore Rules
+
+Criar helper apropriado para verificar o estado do usuário.
+
+Exemplo conceitual:
+
+isNotSuspended()
+
+A implementação deve ser compatível com as regras reais e com a estrutura atual.
+
+Bloquear operações de escrita de usuários suspensos.
+
+Revisar todas as operações relevantes:
+
+- Criar avaliação.
+- Criar salário.
+- Criar entrevista.
+- Cadastrar empresa.
+- Votar.
+- Denunciar.
+- Alterar perfil, quando apropriado.
+- Operações administrativas não autorizadas.
+
+Não permitir que um usuário suspenso contorne o bloqueio utilizando endpoints.
+
+## 11.2 Backend
+
+Implementar a verificação de suspensão nos endpoints sensíveis.
+
+Não confiar apenas nas regras do cliente.
+
+## 11.3 Painel administrativo
+
+Criar uma seção de gestão de usuários no AdminPage.
+
+Implementar uma ferramenta administrativa segura para:
+
+- Buscar usuários, dentro de um modelo de acesso autorizado.
+- Consultar informações necessárias à moderação.
+- Consultar UID.
+- Consultar e-mail quando necessário e autorizado.
+- Consultar estado de suspensão.
+- Suspender.
+- Reativar.
+- Registrar motivo.
+- Registrar data.
+- Registrar administrador responsável.
+- Registrar auditoria.
+
+Não criar uma exposição pública de dados de usuários.
+
+## 11.4 Suspensão
+
+Implementar:
+
+- Estado de suspensão.
+- Motivo.
+- Registro administrativo.
+- Auditoria.
+- Proteção contra alteração por usuários comuns.
+- Enforcement em Rules.
+- Enforcement no backend.
+
+## 11.5 Segurança
+
+A gestão de usuários deve ser exclusivamente administrativa.
+
+Não permitir:
+
+- Autossuspensão.
+- Autorização administrativa por campo de frontend.
+- Alteração de status por usuários comuns.
+- Manipulação de logs.
+- Escalonamento de privilégio.
+
+---
+
+# 12. FASE 8 — EXCLUSÃO DE CONTA, EXCLUSÃO DE CONTEÚDO E ANONIMIZAÇÃO
+
+Corrigir completamente o processo de exclusão de conta.
+
+## 12.1 Auditoria
+
+Examinar:
+
+- deleteOwnUserAccountData.
+- deleteOwnReview.
+- deleteUser.
+- users/{uid}/private/info.
+- users/{uid}/public/profile.
+- users/{uid}/audit_logs.
+- reviews.
+- salaries.
+- interviews.
+- companies.
+- votes.
+- demais subcoleções.
+- referências indiretas.
+- dados de autenticação.
+- dados de armazenamento, caso existam.
+
+## 12.2 Decisão de produto
+
+Implementar uma política clara e consistente.
+
+O titular deve ter um fluxo de exclusão que seja compatível com a LGPD e com as obrigações legais aplicáveis.
+
+Avaliar:
+
+A. Exclusão dos conteúdos vinculados.
+
+B. Preservação de conteúdos previamente publicados com anonimização real e irreversível da identidade, quando juridicamente adequada.
+
+Não tomar essa decisão de maneira arbitrária.
+
+Não afirmar que anonimização é irreversível se ainda houver mecanismos de associação, logs, índices ou dados auxiliares capazes de reidentificar o usuário.
+
+## 12.3 Backend
+
+Implementar rotina server-side segura para processar exclusões.
+
+Não confiar em exclusão feita apenas no cliente.
+
+## 12.4 Exclusão recursiva
+
+Implementar:
+
+- Exclusão de documentos.
+- Exclusão de subcoleções.
+- Exclusão de votos.
+- Exclusão de referências associadas.
+- Exclusão de dados privados.
+- Exclusão do perfil público.
+- Exclusão da conta Firebase Authentication.
+- Tratamento de falhas.
+- Tratamento de operações parciais.
+- Registro do processamento.
+- Idempotência.
+- Proteção contra execução duplicada.
+
+## 12.5 Exclusão de conteúdo individual
+
+Corrigir exclusão de avaliações e demais conteúdos.
+
+Não deixar subcoleções órfãs.
+
+## 12.6 Segurança
+
+Garantir que apenas o titular ou administrador autorizado possa iniciar operações apropriadas.
+
+Não permitir que usuários excluam conteúdo de terceiros.
+
+## 12.7 Auditoria e retenção
+
+Revisar a política de logs.
+
+Não apagar indiscriminadamente registros que sejam necessários por obrigação legal, segurança ou defesa de direitos, sem análise adequada.
+
+Implementar uma política documentada de retenção e minimização.
+
+Não armazenar dados pessoais desnecessários.
+
+---
+
+# 13. FASE 9 — ESCALABILIDADE DO FIRESTORE
+
+Preparar a arquitetura para crescimento real.
+
+## 13.1 Paginação
+
+Corrigir:
+
+- fetchAllCompanies.
+- fetchAllReviews.
+- fetchAllSalaries.
+- fetchAllInterviews.
+
+Implementar paginação por cursor, utilizando métodos compatíveis com Firestore, como limit() e startAfter(), quando aplicável.
+
+Não carregar coleções inteiras sem necessidade.
+
+## 13.2 Paginação
+
+Implementar:
+
+- Cursor.
+- Limite de registros.
+- Próxima página.
+- Página anterior, quando aplicável.
+- Estado de carregamento.
+- Estado vazio.
+- Erros.
+- Reset de filtros.
+- Paginação compatível com ordenação.
+- Paginação compatível com filtros.
+- Paginação compatível com busca.
+
+## 13.3 Listagens
+
+Revisar:
+
+- HomePage.
+- CompaniesPage.
+- CompanyDetailPage.
+- ExplorePage.
+- SalariesPage.
+- InterviewsPage.
+- CompareCompaniesPage.
+- AdminPage.
+
+Evitar carregar dados desnecessários para cada página.
+
+## 13.4 Índices
+
+Examinar todas as queries.
+
+Criar ou atualizar firestore.indexes.json.
+
+Identificar queries que exigem índices compostos.
+
+Documentar índices necessários.
+
+Não declarar que uma query está pronta se ela depende de um índice inexistente.
+
+## 13.5 Agregação
+
+Implementar agregação confiável de métricas das empresas.
+
+Examinar:
+
+- overallRating.
+- ratingsCount.
+- recommendationPercentage.
+- categoryRatings.
+- pros.
+- cons.
+- consolidatedSummary.
+- ratingHistory.
+
+Essas métricas não devem depender exclusivamente de cálculo em memória do navegador.
+
+## 13.6 Backend
+
+Implementar mecanismo server-side para atualizar agregações.
+
+Avaliar:
+
+- Cloud Functions.
+- Firebase Admin.
+- Workers.
+- Eventos.
+- Jobs.
+- Rotinas de atualização.
+
+Escolher a arquitetura que melhor se adapta ao ambiente.
+
+## 13.7 Consistência
+
+Implementar mecanismo confiável para:
+
+- Recalcular.
+- Atualizar.
+- Persistir.
+- Evitar duplicidade.
+- Evitar contagens incorretas.
+- Evitar atualizações concorrentes.
+- Evitar inconsistência após exclusão.
+- Evitar inconsistência após moderação.
+
+## 13.8 Desempenho
+
+Revisar:
+
+- Queries.
+- Cache.
+- Paginação.
+- Renderização.
+- Re-renderizações.
+- Debounce.
+- Listagens.
+- Componentes.
+- Dependências.
+- Carregamento inicial.
+
+Não sacrificar segurança ou consistência para ganhar desempenho.
+
+---
+
+# 14. FASE 10 — CACHE, RATE LIMITING E INFRAESTRUTURA
+
+## 14.1 Rate limiting
+
+Revisar o rate limiting existente.
+
+O rate limiting deve funcionar corretamente em produção, inclusive quando a aplicação estiver atrás de proxy reverso.
+
+Implementar trust proxy adequadamente, conforme a infraestrutura.
+
+Não confiar cegamente no IP fornecido por cabeçalhos manipuláveis.
+
+## 14.2 Multi-instância
+
+O rate limit e o cache em memória não devem ser tratados como solução definitiva para múltiplas instâncias.
+
+Avaliar Redis ou mecanismo distribuído equivalente.
+
+Implementar, quando compatível com o ambiente.
+
+Se Redis não puder ser provisionado, implementar a arquitetura de maneira preparada, documentar a dependência e não afirmar que o rate limit distribuído está ativo.
+
+## 14.3 Cache
+
+Revisar:
+
+- Cache de IBGE.
+- Cache de CNPJ.
+- Cache de síntese editorial.
+- Cache de queries.
+- Cache de dados públicos.
+- Cache de administração.
+
+Garantir:
+
+- TTL adequado.
+- Invalidação.
+- Proteção contra dados obsoletos.
+- Proteção contra dados sensíveis.
+- Tratamento de erros.
+- Limites de memória.
+
+## 14.4 Headers
+
+Revisar headers de segurança.
+
+Implementar e validar:
+
+- X-Content-Type-Options.
+- X-Frame-Options.
+- Referrer-Policy.
+- Permissions-Policy.
+- Content-Security-Policy.
+- Outros headers adequados.
+
+## 14.5 CSP
+
+Implementar uma Content Security Policy adequada.
+
+Não aplicar uma política arbitrariamente restritiva que quebre:
+
+- Firebase.
+- Google Authentication.
+- Fontes.
+- Scripts.
+- Vite em desenvolvimento.
+- APIs.
+- Integrações necessárias.
+
+Implementar, testar e ajustar.
+
+Evitar unsafe-eval e unsafe-inline quando possível.
+
+Se alguma exceção for inevitável, documentar e limitar.
+
+## 14.6 Proteção HTTP
+
+Revisar:
+
+- CORS.
+- Headers.
+- XSS.
+- CSRF, quando aplicável.
+- SSRF.
+- Injeção.
+- Validação.
+- Rate limit.
+- Timeout.
+- Manipulação de parâmetros.
+- Erros.
+- Logs.
+
+## 14.7 API
+
+Revisar todos os endpoints existentes.
+
+Implementar:
+
+- Validação de entrada.
+- Limites de tamanho.
+- Timeout.
+- Tratamento de erro.
+- Respostas consistentes.
+- Logs seguros.
+- Proteção contra abuso.
+- Autorização.
+- Rate limit.
+
+---
+
+# 15. FASE 11 — AUTENTICAÇÃO E APP CHECK
+
+## 15.1 Login
+
+Revisar o fluxo Google Sign-In.
+
+Preservar a autenticação atual se estiver funcional.
+
+## 15.2 Fallback
+
+Implementar signInWithRedirect ou mecanismo equivalente para casos em que o popup falha ou é bloqueado.
+
+Implementar tratamento correto do retorno.
+
+## 15.3 E-mail
+
+Avaliar autenticação por e-mail com link mágico, se compatível com o projeto.
+
+Não substituir o Google Sign-In funcional sem motivo técnico.
+
+Não criar autenticação fictícia.
+
+## 15.4 App Check
+
+Implementar Firebase App Check, quando compatível com a infraestrutura.
+
+Avaliar o mecanismo adequado para aplicação web.
+
+Implementar configuração.
+
+Implementar enforcement progressivo e seguro.
+
+Não ativar enforcement sem verificar que o fluxo real está funcionando.
+
+Não quebrar acesso legítimo.
+
+## 15.5 Segurança
+
+Revisar:
+
+- E-mail verificado.
+- Token.
+- Sessão.
+- Autorização.
+- Perfil.
+- Suspensão.
+- Administrador.
+- Exclusão.
+- Auditoria.
+
+---
+
+# 16. FASE 12 — REGRAS FIRESTORE: AUDITORIA E RECONSTRUÇÃO
+
+As regras Firestore devem ser revisadas integralmente.
+
+Não apenas adicionar alguns helpers.
+
+Auditar cada match, cada allow e cada função.
+
+## 16.1 Default deny
+
+Preservar uma política default deny global.
+
+## 16.2 PII
+
+Proteger:
+
+- private/info.
+- public/profile.
+- audit_logs.
+- admins.
+- reports.
+- legal_notices.
+- dpo_requests.
+
+## 16.3 Conteúdo
+
+Revisar:
+
+- companies.
+- reviews.
+- salaries.
+- interviews.
+- votes.
+- reports.
+
+## 16.4 Validação
+
+Implementar whitelists rigorosas.
+
+Validar:
+
+- Tipo.
+- Campo.
+- Tamanho.
+- Enum.
+- Valores.
+- Identificador.
+- Data.
+- Status.
+- Contadores.
+- Referências.
+
+## 16.5 Integridade
+
+Validar:
+
+- authorUid.
+- companyId.
+- createdAt.
+- Status.
+- Contadores.
+- Identidade.
+- Permissões.
+- Votos.
+- Suspensão.
+
+## 16.6 Administradores
+
+Revisar a lógica de isAdmin.
+
+Garantir que:
+
+- E-mail verificado seja exigido quando aplicável.
+- Administradores sejam identificados de maneira segura.
+- Admins não possam ser criados pelo cliente.
+- Não haja autoescalonamento.
+- Não haja bypass.
+
+## 16.7 Votos
+
+Revisar todas as regras dos votos.
+
+## 16.8 Exclusão
+
+Revisar todas as regras de exclusão.
+
+## 16.9 Suspensão
+
+Enforcement de isSuspended.
+
+## 16.10 Testes
+
+Não considerar as regras concluídas sem testes.
+
+---
+
+# 17. FASE 13 — MODERAÇÃO E PROTEÇÃO CONTRA ABUSO
+
+Revisar integralmente o sistema de moderação.
+
+## 17.1 Content-check
+
+Examinar POST /api/content-check.
+
+Revisar:
+
+- Regex.
+- CPF.
+- Telefone.
+- E-mail.
+- Dados pessoais.
+- Nomes próprios.
+- Ataques pessoais.
+- Difamação.
+- Injúria.
+- Calúnia.
+- Conteúdo ofensivo.
+- Tentativas de evasão.
+- Texto malicioso.
+- Injeção.
+- Conteúdo manipulado.
+
+## 17.2 Moderação automática
+
+A moderação automática não deve substituir decisões humanas em casos jurídicos complexos.
+
+Implementar barreiras adequadas.
+
+Evitar falsos positivos excessivos.
+
+Evitar falsos negativos perigosos.
+
+## 17.3 Denúncias
+
+Revisar:
+
+- ReportModal.
+- reports.
+- AdminPage.
+- Status.
+- Protocolos.
+- Fila.
+- Notificações.
+- Auditoria.
+
+## 17.4 Moderação administrativa
+
+Implementar ou corrigir:
+
+- Aprovação.
+- Rejeição.
+- Suspensão.
+- Remoção.
+- Revisão.
+- Denúncia.
+- Registro.
+- Motivo.
+- Auditoria.
+
+## 17.5 Manipulação
+
+Revisar mecanismos contra:
+
+- Spam.
+- Ataques coordenados.
+- Votos manipulados.
+- Duplicidade.
+- Abuso de formulários.
+- Conteúdo repetitivo.
+- Empresas duplicadas.
+- Tentativas de reidentificação.
+
+---
+
+# 18. FASE 14 — CALCULADORA CLT VS. PJ E IRPF 2026
+
+Auditar e atualizar a calculadora salarial.
+
+Não confiar automaticamente na documentação ou nas tabelas existentes.
+
+Verificar as regras vigentes para o ano de 2026 em fontes oficiais.
+
+Consultar, quando necessário:
+
+- Receita Federal.
+- Legislação federal.
+- Publicações oficiais.
+- Lei nº 15.270/2025.
+- Regras de INSS.
+- IRPF.
+- Dedução.
+- Dependentes.
+- Teto.
+- Faixas.
+- Redutores.
+- Isenções.
+
+## 18.1 IRPF
+
+Atualizar o cálculo para as regras vigentes a partir de janeiro de 2026, incluindo as disposições da Lei nº 15.270/2025, quando aplicáveis.
+
+Verificar cuidadosamente:
+
+- Isenção.
+- Redutor.
+- Faixas progressivas.
+- Limites de renda.
+- Dependentes.
+- Deduções.
+- Base de cálculo.
+- Arredondamento.
+- Compatibilidade com o cálculo mensal.
+
+Não implementar apenas uma simplificação da regra legal.
+
+## 18.2 INSS
+
+Verificar as faixas e os valores vigentes em 2026.
+
+Implementar corretamente:
+
+- Faixas progressivas.
+- Limites.
+- Teto.
+- Cálculo.
+- Arredondamento.
+
+## 18.3 CLT
+
+Revisar a simulação CLT.
+
+Considerar, conforme o escopo:
+
+- Salário bruto.
+- INSS.
+- IRPF.
+- Dependentes.
+- Vale alimentação.
+- Vale refeição.
+- Benefícios.
+- Descontos informados.
+- Salário líquido estimado.
+
+## 18.4 PJ
+
+Revisar a estimativa de equivalência PJ.
+
+Não tratar o multiplicador 1.45 como uma verdade universal.
+
+Avaliar uma metodologia transparente.
+
+Considerar que:
+
+- Tributação PJ varia.
+- Regime tributário varia.
+- Faturamento varia.
+- Custos variam.
+- Benefícios variam.
+- Férias e 13º não são equivalentes em todos os casos.
+- FGTS não existe da mesma maneira.
+- INSS pode variar.
+- Custos contábeis variam.
+
+Implementar uma estimativa claramente explicada, sem apresentar o resultado como cálculo contábil ou jurídico definitivo.
+
+## 18.5 Testes
+
+Criar testes de cálculo para:
+
+- Salários baixos.
+- Faixas intermediárias.
+- Faixas altas.
+- Teto.
+- Dependentes.
+- Isenção.
+- Redutor.
+- Valores limites.
+- Arredondamento.
+- Comparação CLT/PJ.
+
+Verificar os resultados com exemplos oficiais.
+
+Não inventar tabela tributária.
+
+---
+
+# 19. FASE 15 — UX, ACESSIBILIDADE E RESPONSIVIDADE
+
+Auditar todas as páginas e componentes.
+
+## 19.1 Responsividade
+
+Verificar:
+
+- Desktop.
+- Tablet.
+- Mobile.
+- Navegação.
+- Modal.
+- Formulários.
+- Tabelas.
+- Gráficos.
+- Cards.
+- Filtros.
+- Paginação.
+
+## 19.2 Acessibilidade
+
+Implementar melhorias em:
+
+- Contraste.
+- Navegação por teclado.
+- Focus.
+- Labels.
+- Inputs.
+- Botões.
+- Modal.
+- ARIA quando necessário.
+- Leitores de tela.
+- Mensagens de erro.
+- Estados de loading.
+- Estados de sucesso.
+- Estados vazios.
+
+## 19.3 Formulários
+
+Revisar todos os formulários.
+
+Implementar:
+
+- Validação.
+- Feedback.
+- Proteção contra envio duplicado.
+- Loading.
+- Erros.
+- Confirmação.
+- Limites.
+- Campos obrigatórios.
+- Acessibilidade.
+
+## 19.4 Componentes
+
+Revisar:
+
+- Header.
+- Footer.
+- CompanyCard.
+- ReviewCard.
+- CompanyDigestCard.
+- StarRating.
+- AuthModal.
+- NewCompanyModal.
+- NewReviewModal.
+- ReportModal.
+- LgpdBanner.
+- TermsPrivacyModal.
+- ToastContainer.
+- Skeletons.
+- EmptyState.
+- SEO.
+- ErrorBoundary.
+
+## 19.5 Design system
+
+Harmonizar:
+
+- Cores.
+- Tipografia.
+- Espaçamento.
+- Cards.
+- Bordas.
+- Inputs.
+- Botões.
+- Estados.
+- Toasts.
+- Modal.
+
+Não introduzir um redesign radical sem necessidade.
+
+Preservar a identidade atual.
+
+---
+
+# 20. FASE 16 — ADMINISTRAÇÃO E CONTROLE OPERACIONAL
+
+Auditar e corrigir o AdminPage.
+
+Implementar uma administração funcional e segura.
+
+Revisar as filas:
+
+- Visão geral.
+- Empresas pendentes.
+- Catálogo.
+- Relatos.
+- Denúncias.
+- Marco Civil.
+- LGPD.
+- Usuários.
+- Exportação.
+
+## 20.1 Administração
+
+Implementar:
+
+- Status.
+- Filtros.
+- Busca.
+- Paginação.
+- Feedback.
+- Ações.
+- Auditoria.
+- Proteção.
+- Erros.
+- Confirmações.
+
+## 20.2 Catálogo
+
+Implementar gestão adequada de:
+
+- Empresas.
+- Status.
+- Duplicidade.
+- CNPJ.
+- Slug.
+- Relatos.
+- Métricas.
+
+## 20.3 Denúncias
+
+Implementar gerenciamento de denúncias.
+
+## 20.4 Legal
+
+Implementar gerenciamento de solicitações:
+
+- DPO.
+- Marco Civil.
+
+## 20.5 Usuários
+
+Implementar gestão de suspensão.
+
+## 20.6 Segurança
+
+Todas as operações administrativas devem ser verificadas no backend e nas Rules.
+
+---
+
+# 21. FASE 17 — LIMPEZA DO PROJETO
+
+Auditar dependências e código.
+
+## 21.1 Dependências
+
+Identificar:
+
+- Dependências não utilizadas.
+- Dependências duplicadas.
+- Dependências obsoletas.
+- Dependências incompatíveis.
+- Dependências inseguras.
+- Dependências desnecessárias.
+
+Remover @supabase/supabase-js caso seja comprovadamente não utilizado e não exista dependência indireta funcional.
+
+Não remover dependências indiscriminadamente.
+
+## 21.2 Código
+
+Identificar:
+
+- Código morto.
+- Funções duplicadas.
+- Imports desnecessários.
+- Tipos inconsistentes.
+- Erros de TypeScript.
+- Lógica duplicada.
+- Componentes não utilizados.
+- Funções inseguras.
+- Código legado.
+
+## 21.3 ToastContainer
+
+Corrigir inconsistências de tema.
+
+## 21.4 Gradientes
+
+Revisar badgeBgColor e gradientes legados.
+
+## 21.5 Idiomas
+
+Revisar pt, en e es.
+
+Não remover idiomas existentes.
+
+Corrigir inconsistências.
+
+Se o sistema estiver incompleto em outros idiomas, melhorar a estrutura sem quebrar pt-BR como idioma principal.
+
+## 21.6 package.json
+
+Revisar scripts.
+
+Criar ou corrigir scripts necessários.
+
+Preservar scripts funcionais.
+
+---
+
+# 22. FASE 18 — TESTES AUTOMATIZADOS
+
+Implementar uma suíte de testes real.
+
+## 22.1 Testes unitários
+
+Utilizar Vitest, se compatível.
+
+Testar:
+
+- Funções utilitárias.
+- Normalização.
+- CNPJ.
+- Slug.
+- Filtros.
+- Cálculos.
+- IRPF.
+- INSS.
+- CLT/PJ.
+- Métricas.
+- Votos.
+- Paginação.
+- Validação.
+- Segurança.
+
+## 22.2 Firestore Rules
+
+Utilizar @firebase/rules-unit-testing e emulador Firestore, quando compatível.
+
+Criar testes para as regras.
+
+## 22.3 Cenários adversariais
+
+Implementar os 12 cenários adversariais do security_spec.md e ampliar conforme necessário.
+
+No mínimo, testar:
+
+1. Leitura não autenticada de private/info.
+2. Leitura cruzada de private/info.
+3. Admin não verificado.
+4. Autopromoção a administrador.
+5. Injeção de campo não autorizado.
+6. Falsificação de autor.
+7. Criação de conteúdo órfão.
+8. Falsificação de timestamp.
+9. ID inválido.
+10. Adulteração de nota ou status.
+11. Inflação de voto.
+12. Scraping de reports e legal_notices.
+
+Ampliar para testar:
+
+13. Usuário suspenso.
+14. Voto duplicado.
+15. Voto salarial duplicado.
+16. Voto em entrevista duplicado.
+17. Exclusão de conteúdo.
+18. Exclusão de subcoleções.
+19. Duplicidade de CNPJ.
+20. Avaliação repetida dentro do período.
+21. Alteração de perfil não autorizada.
+22. Acesso administrativo.
+23. Operações administrativas não autorizadas.
+24. Conteúdo pendente.
+25. Empresas pendentes.
+26. Empresa inexistente.
+27. Queries inválidas.
+28. Dados extras.
+29. Campos malformados.
+30. Requisições maliciosas.
+
+## 22.4 E2E
+
+Implementar testes end-to-end com Playwright, quando compatível com o ambiente.
+
+Testar fluxos críticos:
+
+- Navegação.
+- Busca.
+- Empresa.
+- Cadastro.
+- Login.
+- Avaliação.
+- Salário.
+- Entrevista.
+- Voto.
+- Denúncia.
+- Perfil.
+- Exclusão.
+- Administração.
+- Filtros.
+- Paginação.
+- Compartilhamento.
+
+## 22.5 Testes
+
+Não utilizar mocks para substituir testes de segurança que precisam validar comportamento real do Firestore.
+
+Mocks podem ser utilizados para testes unitários isolados, quando apropriados.
+
+## 22.6 CI
+
+Preparar scripts e estrutura de testes que possam ser executados de maneira repetível.
+
+---
+
+# 23. FASE 19 — SEGURANÇA E AUDITORIA FINAL
+
+Executar uma auditoria de segurança final.
+
+Verificar:
+
+- Segredos.
+- Chaves.
+- API keys.
+- Tokens.
+- Firebase.
+- Authentication.
+- Rules.
+- Backend.
+- Headers.
+- CSP.
+- CORS.
+- Rate limit.
+- SSRF.
+- XSS.
+- Injeção.
+- Dados privados.
+- PII.
+- Logs.
+- Autorização.
+- Administradores.
+- Suspensão.
+- Exclusão.
+- Votos.
+- Denúncias.
+- Endpoints públicos.
+- CAPTCHA.
+- E-mail.
+- Cache.
+
+## 23.1 Segredos
+
+Não expor:
+
+- API keys privadas.
+- Service accounts.
+- Tokens.
+- Credenciais.
+- Chaves de provedores.
+- Dados privados.
+
+Diferenciar corretamente as configurações públicas de Firebase dos segredos de backend.
+
+## 23.2 Logs
+
+Evitar registrar:
+
+- Senhas.
+- Tokens.
+- Dados sensíveis.
+- PII desnecessária.
+- Payloads sensíveis.
+
+## 23.3 Segurança
+
+Corrigir problemas identificados.
+
+Não apenas listar.
+
+---
+
+# 24. FASE 20 — DOCUMENTAÇÃO
+
+Criar ou atualizar documentação técnica.
+
+## 24.1 README
+
+Atualizar README.md com:
+
+- Descrição.
+- Arquitetura.
+- Stack.
+- Instalação.
+- Configuração.
+- Variáveis de ambiente.
+- Desenvolvimento.
+- Build.
+- Testes.
+- Deploy.
+- Firebase.
+- Firestore.
+- Emulador.
+- Seed.
+- Segurança.
+
+## 24.2 Documentação de ambiente
+
+Atualizar .env.example.
+
+Nunca inserir segredos reais.
+
+## 24.3 Firestore
+
+Documentar:
+
+- Coleções.
+- Entidades.
+- Regras.
+- Índices.
+- Seed.
+- Paginação.
+
+## 24.4 APIs
+
+Documentar endpoints.
+
+## 24.5 LGPD
+
+Documentar:
+
+- Fluxos.
+- Processamento.
+- Retenção.
+- Exclusão.
+- Anonimização.
+- Exportação.
+- Solicitações.
+
+Não declarar conformidade jurídica absoluta apenas porque existem funções implementadas.
+
+---
+
+# 25. FASE 21 — EXECUÇÃO, BUILD E CORREÇÃO DE ERROS
+
+Após implementar cada fase, execute verificações.
+
+Não acumule dezenas de mudanças sem verificar o funcionamento.
+
+## 25.1 Verificações
+
+Executar, quando disponíveis:
+
+- npm install ou npm ci conforme o projeto.
+- npm run lint.
+- npx tsc --noEmit.
+- npm run build.
+- Testes unitários.
+- Testes Firestore.
+- Testes E2E.
+- Verificação de dependências.
+- Verificação de segurança.
+
+## 25.2 Erros
+
+Se ocorrer erro:
+
+1. Identifique a causa.
+2. Examine o código.
+3. Corrija.
+4. Execute novamente.
+5. Verifique regressões.
+6. Continue.
+
+Não abandonar o projeto diante de erros de compilação.
+
+## 25.3 Build
+
+A aplicação deve compilar.
+
+O frontend deve compilar.
+
+O backend deve empacotar.
+
+O TypeScript deve ser validado.
+
+## 25.4 Testes
+
+Não declarar testes aprovados sem executá-los.
+
+Diferenciar:
+
+- Teste executado e aprovado.
+- Teste executado e reprovado.
+- Teste não executado.
+- Teste bloqueado por configuração externa.
+
+---
+
+# 26. FASE 22 — REVISÃO DE REGRESSÃO
+
+Após as implementações, revisar o sistema inteiro.
+
+Verificar se alguma mudança afetou funcionalidades anteriores.
+
+Revisar:
+
+- HomePage.
+- CompaniesPage.
+- CompanyDetailPage.
+- ExplorePage.
+- SalariesPage.
+- InterviewsPage.
+- CompareCompaniesPage.
+- FaqPage.
+- ContactPage.
+- ProfilePage.
+- AdminPage.
+
+Revisar:
+
+- Header.
+- Footer.
+- Modais.
+- Toasts.
+- Formulários.
+- Gráficos.
+- Filtros.
+- Votos.
+- Paginação.
+- Login.
+- Perfil.
+- Administração.
+- Compartilhamento.
+
+Verificar:
+
+- Erros de console.
+- Erros de compilação.
+- Erros de navegação.
+- Erros de Firestore.
+- Queries inválidas.
+- Problemas de responsividade.
+- Problemas de acessibilidade.
+- Problemas de autenticação.
+- Problemas de autorização.
+
+Corrigir tudo o que for identificado e que esteja dentro do escopo.
+
+---
+
+# 27. REGRAS DE EXECUÇÃO OBRIGATÓRIAS
+
+Estas regras devem ser seguidas durante todo o trabalho.
+
+## REGRA 1 — IMPLEMENTAR, NÃO APENAS SUGERIR
+
+Não entregar uma lista de melhorias como substituto de implementação.
+
+## REGRA 2 — NÃO ABANDONAR A EXECUÇÃO
+
+Continue até que todas as tarefas executáveis estejam concluídas.
+
+## REGRA 3 — NÃO SIMULAR
+
+Não utilizar funcionalidades fictícias para declarar conclusão.
+
+## REGRA 4 — NÃO CRIAR PLACEHOLDERS COMO SOLUÇÃO FINAL
+
+Placeholders podem existir temporariamente durante o desenvolvimento, mas devem ser substituídos por implementações reais.
+
+## REGRA 5 — NÃO DESTRUIR O PROJETO
+
+Preservar as funcionalidades existentes.
+
+## REGRA 6 — NÃO REESCREVER SEM NECESSIDADE
+
+Preferir evoluir a arquitetura atual.
+
+## REGRA 7 — SEGURANÇA NÃO É OPCIONAL
+
+Não remover proteções para facilitar a implementação.
+
+## REGRA 8 — NÃO EXPOR SEGREDOS
+
+Não criar arquivos contendo credenciais reais.
+
+## REGRA 9 — NÃO INVENTAR DADOS
+
+Não inventar avaliações, salários, entrevistas, usuários ou empresas reais.
+
+## REGRA 10 — NÃO IGNORAR ERROS
+
+Corrigir erros de compilação, tipagem, testes e execução.
+
+## REGRA 11 — NÃO DECLARAR CONCLUSÃO SEM EVIDÊNCIA
+
+Toda tarefa deve ter implementação verificável.
+
+## REGRA 12 — NÃO ALTERAR REGRAS INVIOLÁVEIS
+
+Preservar independência, anonimato e tema claro.
+
+## REGRA 13 — NÃO FAZER DEPLOY DESTRUTIVO
+
+Não executar operações externas destrutivas, exclusões de dados reais, migrações irreversíveis, publicação de regras em produção, deploy de serviços, alterações de IAM, alteração de faturamento ou mudanças de credenciais sem autorização explícita.
+
+Preparar, testar e documentar as mudanças necessárias.
+
+## REGRA 14 — PROTEGER DADOS EXISTENTES
+
+Antes de alterações estruturais:
+
+- Identificar o impacto.
+- Criar migração quando necessário.
+- Preservar os dados.
+- Evitar sobrescrita.
+- Evitar perda.
+- Documentar a migração.
+
+## REGRA 15 — NÃO DEPENDER DE UMA ÚNICA RESPOSTA
+
+Se o limite de contexto, execução ou geração impedir que todas as alterações sejam feitas em uma única interação, preserve o estado de trabalho, documente as pendências e continue nas interações seguintes.
+
+Não reinicie o projeto.
+
+Não repita trabalho concluído.
+
+## REGRA 16 — NÃO PARAR PARA PEDIR AUTORIZAÇÃO PARA CADA ALTERAÇÃO DE CÓDIGO
+
+Você possui autorização para executar as melhorias técnicas descritas neste documento no código do projeto.
+
+Não interrompa o trabalho para pedir aprovação de cada arquivo, função ou componente.
+
+Entretanto, operações externas irreversíveis, deploys em produção, exclusões de dados reais, alterações de credenciais e serviços pagos devem permanecer condicionadas à autorização explícita.
+
+## REGRA 17 — SE UMA INTEGRAÇÃO EXIGIR CONFIGURAÇÃO EXTERNA
+
+Implementar o código, a validação, a documentação e o tratamento de falhas.
+
+Identificar claramente o que depende de:
+
+- API key.
+- Serviço externo.
+- Firebase.
+- DNS.
+- Domínio.
+- E-mail.
+- Redis.
+- CAPTCHA.
+- Deploy.
+- Configuração administrativa.
+
+Não fingir que a integração está funcionando sem essas configurações.
+
+## REGRA 18 — NÃO IGNORAR UMA PENDÊNCIA POR SER COMPLEXA
+
+Se uma tarefa for complexa:
+
+- Dividir em subetapas.
+- Implementar.
+- Testar.
+- Corrigir.
+- Continuar.
+
+Não reduzir o escopo silenciosamente.
+
+---
+
+# 28. MECANISMO DE CONTINUIDADE E CONTROLE DE PROGRESSO
+
+Manter um documento interno ou arquivo de progresso no projeto, preferencialmente TECHNICAL_COMPLETION_TRACKER.md, para registrar:
+
+- Tarefas.
+- Status.
+- Arquivos alterados.
+- Testes.
+- Resultados.
+- Pendências.
+- Bloqueios.
+- Configurações externas necessárias.
+
+Utilizar estados:
+
+- [ ] Pendente.
+- [~] Em andamento.
+- [x] Implementado e verificado.
+- [!] Bloqueado por dependência externa.
+
+Não marcar uma tarefa como concluída apenas porque o código foi escrito.
+
+Marcar como concluída somente após verificação.
+
+O tracker deve ser atualizado durante o trabalho.
+
+Se a sessão for interrompida, utilizar o tracker para continuar exatamente de onde parou.
+
+Não tratar o tracker como entrega suficiente.
+
+O tracker é um mecanismo de controle, não um substituto da implementação.
+
+---
+
+# 29. ORDEM DE EXECUÇÃO
+
+Executar a sequência abaixo, sem abandonar as fases posteriores.
+
+1. Auditoria completa.
+2. Roteamento e URLs.
+3. Firebase Admin e backend seguro.
+4. Canais LGPD e Marco Civil.
+5. Anti-spam e integridade.
+6. Seed.
+7. Votos.
+8. Suspensão e administração de usuários.
+9. Exclusão e anonimização.
+10. Paginação.
+11. Agregações.
+12. Cache e infraestrutura.
+13. Authentication e App Check.
+14. Firestore Rules.
+15. Moderação.
+16. Calculadora salarial.
+17. UX e acessibilidade.
+18. Administração.
+19. Limpeza.
+20. Testes.
+21. Auditoria de segurança.
+22. Documentação.
+23. Build.
+24. Regressão.
+25. Correção de todos os erros encontrados.
+26. Revisão final.
+
+A ordem pode ser ajustada caso uma dependência técnica exija outra sequência, mas nenhuma fase deve ser abandonada.
+
+---
+
+# 30. CRITÉRIOS DE CONCLUSÃO
+
+O trabalho somente poderá ser considerado concluído quando:
+
+- O código tiver sido auditado.
+- As pendências tiverem sido implementadas ou identificadas como bloqueadas por dependências externas reais.
+- O roteamento estiver funcional.
+- O compartilhamento estiver corrigido.
+- O SEO tiver sido implementado dentro das limitações reais da arquitetura.
+- O backend estiver devidamente protegido.
+- Os canais externos tiverem persistência real.
+- A deduplicação de CNPJ estiver protegida.
+- O limite de avaliações estiver protegido.
+- O seed estiver consistente.
+- Os votos estiverem protegidos.
+- A suspensão estiver implementada.
+- O painel administrativo estiver funcional.
+- O fluxo de exclusão estiver corrigido.
+- A paginação estiver implementada.
+- As agregações estiverem consistentes.
+- O rate limit estiver revisado.
+- Os headers estiverem revisados.
+- CSP estiver implementada e validada.
+- App Check estiver implementado ou devidamente preparado e documentado.
+- As regras Firestore estiverem auditadas.
+- A calculadora salarial estiver atualizada e testada.
+- A UX estiver revisada.
+- A administração estiver revisada.
+- A limpeza estiver realizada.
+- Os testes estiverem implementados.
+- Os testes executáveis tiverem sido executados.
+- O build estiver funcionando.
+- A regressão tiver sido revisada.
+- A documentação estiver atualizada.
+- Não existirem erros conhecidos ignorados sem registro.
+- Não existirem funcionalidades fictícias apresentadas como reais.
+- Não existirem alterações destrutivas não autorizadas.
+
+---
+
+# 31. INSTRUÇÃO FINAL
+
+Comece imediatamente examinando o código-fonte completo do Empregômetro.
+
+Depois da auditoria, não me entregue apenas um diagnóstico.
+
+Execute as alterações diretamente.
+
+Implemente cada fase.
+
+Teste cada implementação.
+
+Corrija os erros.
+
+Continue avançando até terminar o escopo.
+
+Não pare para apresentar planos intermediários como se fossem resultados finais.
+
+Não pare após uma implementação parcial.
+
+Não declare sucesso antecipadamente.
+
+Se o ambiente permitir executar comandos, utilize-os.
+
+Se o ambiente permitir editar arquivos, edite-os diretamente.
+
+Se o ambiente permitir executar testes, execute-os.
+
+Se o ambiente permitir validar regras, valide-as.
+
+Se o ambiente permitir analisar dependências, analise-as.
+
+Se o ambiente permitir verificar o build, verifique-o.
+
+Você deve trabalhar de maneira persistente, técnica, metódica e orientada à conclusão.
+
+**Sua missão é entregar o Empregômetro tecnicamente melhorado, funcional, seguro, consistente, testado e documentado, e não apenas explicar como alguém poderia melhorá-lo.**
+
+Inicie agora.
