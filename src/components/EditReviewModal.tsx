@@ -247,6 +247,8 @@ export const EditReviewModal: React.FC<EditReviewModalProps> = ({
       showToast(
         meta.status === "approved"
           ? "Avaliação atualizada com histórico de alterações registrado."
+          : modPayload?.pendingManualReview
+          ? "Alterações salvas em fila de moderação manual (fail-closed) até revisão."
           : "Alterações salvas e encaminhadas para análise da moderação.",
         "success"
       );

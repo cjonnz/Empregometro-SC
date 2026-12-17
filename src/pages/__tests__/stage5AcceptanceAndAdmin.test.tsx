@@ -50,7 +50,7 @@ const { mockShowToast, mockSaveBatchDirectoryChanges } = vi.hoisted(() => ({
 const ADMIN_USER: User = {
   id: "admin-stage5",
   realName: "Auditor Nacional",
-  internalEmail: "jonjoaoneves@gmail.com",
+  internalEmail: "auditor@empregometro.example",
   role: "admin",
   reputationPoints: 900,
   reputationTier: "Embaixador",

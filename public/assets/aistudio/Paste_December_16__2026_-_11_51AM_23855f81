@@ -1,0 +1,1374 @@
+# EMPREGÔMETRO — ESPECIFICAÇÃO TÉCNICA DE AUDITORIA, REFATORAÇÃO E IMPLEMENTAÇÃO
+
+**Repositório:** https://github.com/cjonnz/Empregometro-SC
+
+**Nome oficial do produto:** Empregômetro.
+
+**Abrangência:** Brasil inteiro — 26 estados, Distrito Federal e municípios brasileiros.
+
+**Stack de referência existente:** React 19, TypeScript, Node.js, Express, Firebase Authentication, Cloud Firestore e Firebase Admin SDK.
+
+**Missão:** auditar, corrigir, consolidar e evoluir o sistema existente, preservando as funcionalidades válidas e implementando soluções tecnicamente consistentes, seguras, escaláveis e testáveis.
+
+---
+
+# 0. REGRAS DE EXECUÇÃO
+
+Antes de modificar qualquer arquivo:
+
+1. Analise integralmente a estrutura atual do projeto.
+2. Identifique os componentes, serviços, modelos, interfaces, funções, rotas, regras de segurança e dependências existentes.
+3. Identifique funcionalidades duplicadas, incompletas, inconsistentes ou inseguras.
+4. Verifique quais funcionalidades estão realmente implementadas.
+5. Não considere comentários, documentação ou interfaces visuais como prova de que uma funcionalidade funciona.
+6. Não substitua código funcional por implementações fictícias.
+7. Não invente dados, integrações, resultados de testes ou funcionalidades.
+8. Não remova dados existentes.
+9. Não altere o banco de produção sem estratégia de migração, backup e validação.
+10. Não altere a identidade visual sem necessidade técnica ou funcional demonstrável.
+
+**Regra de implementação:** não se limite a explicar o que deveria ser feito. Examine os arquivos, implemente as correções diretamente no projeto e apresente as evidências.
+
+Não encerre a execução após produzir um relatório de auditoria. Prossiga com as correções possíveis.
+
+Se alguma alteração depender de credenciais, permissões externas ou configuração manual, implemente tudo o que for possível e documente precisamente o bloqueio.
+
+---
+
+# 1. MODELO DE PARTICIPAÇÃO E AUTORIZAÇÃO
+
+Esta definição é obrigatória e não pode ser modificada.
+
+O Empregômetro possui somente duas categorias de participantes:
+
+- Administrador único: criador da plataforma.
+- Usuários colaboradores: trabalhadores e demais pessoas que consultam e contribuem com informações.
+
+As empresas são entidades informacionais catalogadas. Não são participantes da plataforma.
+
+Não criar:
+- Autenticação empresarial.
+- Conta de RH.
+- Painel empresarial.
+- Perfil empresarial editável por empresas.
+- Resposta oficial de empregadores.
+- Aprovação empresarial de avaliações.
+- Exclusão empresarial de avaliações.
+- Planos empresariais.
+- Publicidade paga para melhorar reputação.
+- Mecanismos que permitam empresas influenciar indicadores.
+
+## 1.1. Tipagem de usuários
+
+Implementar uma representação explícita dos papéis.
+
+```typescript
+export type UserRole = "admin" | "collaborator";
+
+export interface UserAccount {
+  uid: string;
+  role: UserRole;
+  emailVerified: boolean;
+  status: "active" | "suspended" | "disabled";
+  createdAt: FirebaseFirestore.Timestamp;
+  updatedAt: FirebaseFirestore.Timestamp;
+}
+```
+
+Não confiar em `role` enviado pelo frontend.
+
+O papel administrativo deve ser determinado e validado no backend mediante uma configuração confiável de autorização.
+
+Exemplo:
+
+```typescript
+export function isAuthorizedAdmin(
+  decodedToken: DecodedIdToken
+): boolean {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+
+  if (!adminEmail) {
+    return false;
+  }
+
+  return (
+    decodedToken.email_verified === true &&
+    decodedToken.email?.toLowerCase() === adminEmail
+  );
+}
+```
+
+O código acima é uma referência de implementação. Adaptar à autenticação e às configurações efetivamente existentes.
+
+Não usar e-mail fornecido no corpo da requisição como prova de identidade.
+
+Todas as rotas administrativas devem exigir autorização no servidor.
+
+## 1.2. Middleware de autorização
+
+Implementar middleware centralizado para autenticação e autorização.
+
+```typescript
+export const requireAdmin = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const token = await authenticateRequest(req);
+
+    if (!token || !isAuthorizedAdmin(token)) {
+      return res.status(403).json({
+        error: "FORBIDDEN",
+        message: "Acesso administrativo não autorizado."
+      });
+    }
+
+    const account = await getAccountByUid(token.uid);
+
+    if (account?.status === "suspended" ||
+        account?.status === "disabled") {
+      return res.status(403).json({
+        error: "ACCOUNT_RESTRICTED"
+      });
+    }
+
+    req.auth = token;
+    next();
+  } catch {
+    return res.status(401).json({
+      error: "UNAUTHORIZED"
+    });
+  }
+};
+```
+
+Adaptar os tipos de `Request`, os métodos de autenticação e o armazenamento de contas à arquitetura existente.
+
+Criar testes para impedir:
+- Elevação de privilégio pelo frontend.
+- Uso de tokens de usuários comuns em rotas administrativas.
+- Acesso administrativo com e-mail não verificado.
+- Acesso por conta suspensa.
+- Acesso mediante alteração de parâmetros enviados pelo cliente.
+
+---
+
+# 2. ARQUITETURA DE DADOS
+
+Auditar os modelos existentes e consolidar uma estrutura relacional lógica, ainda que armazenada no Firestore.
+
+A hierarquia empresarial deve ser:
+
+```text
+Grupo econômico
+    |
+    +-- Empresa
+          |
+          +-- Estabelecimento / Unidade
+                |
+                +-- Avaliações
+                +-- Relatos salariais
+                +-- Entrevistas
+                +-- Relatos de condições de trabalho
+                +-- Comentários
+```
+
+Marca comercial, empresa e estabelecimento não são necessariamente a mesma entidade.
+
+## 2.1. Grupo econômico
+
+```typescript
+export interface EconomicGroup {
+  id: string;
+  name: string;
+  normalizedName: string;
+  description?: string;
+  companyIds: string[];
+  status: "active" | "inactive";
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+```
+
+## 2.2. Empresa
+
+```typescript
+export interface Company {
+  id: string;
+  legalName: string;
+  tradeName?: string;
+  normalizedName: string;
+  cnpjRoot?: string;
+  economicGroupId?: string;
+  brandIds?: string[];
+
+  status: "active" | "inactive" | "under_review";
+
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+```
+
+O CNPJ deve ser validado e armazenado conforme sua finalidade.
+
+Não utilizar CNPJ como único identificador interno.
+
+Não assumir que duas empresas com nomes semelhantes pertencem ao mesmo grupo econômico.
+
+## 2.3. Estabelecimento
+
+```typescript
+export interface CompanyLocation {
+  id: string;
+  companyId: string;
+
+  cnpj?: string;
+  legalName?: string;
+
+  address?: {
+    street?: string;
+    number?: string;
+    neighborhood?: string;
+    postalCode?: string;
+  };
+
+  geography: {
+    countryCode: "BR";
+    regionCode: string;
+    stateCode: string;
+    municipalityCode: string;
+    municipalityName: string;
+  };
+
+  sector?: string;
+  subsector?: string;
+
+  status: "active" | "inactive";
+
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+```
+
+Uma empresa pode possuir estabelecimentos em municípios e estados diferentes.
+
+Avaliações vinculadas a uma unidade devem continuar associadas àquela unidade, sem serem automaticamente atribuídas a todas as outras unidades.
+
+Quando não houver informação suficiente para identificar a unidade, registrar a avaliação no nível da empresa, sem inventar uma localização.
+
+---
+
+# 3. ABRANGÊNCIA TERRITORIAL NACIONAL
+
+O sistema não pode conter limitações estruturais a Santa Catarina.
+
+A localização deve ser baseada em códigos oficiais do IBGE.
+
+## 3.1. Estrutura territorial
+
+```typescript
+export interface BrazilState {
+  id: string;
+  ibgeCode: string;
+  name: string;
+  abbreviation: string;
+  regionCode: string;
+}
+
+export interface BrazilMunicipality {
+  id: string;
+  ibgeCode: string;
+  name: string;
+  stateIbgeCode: string;
+}
+```
+
+Os códigos devem ser armazenados como strings para preservar a representação e evitar conversões indevidas.
+
+A base territorial precisa contemplar:
+- Norte.
+- Nordeste.
+- Centro-Oeste.
+- Sudeste.
+- Sul.
+- Todos os estados.
+- Distrito Federal.
+- Todos os municípios brasileiros.
+
+Não digitar manualmente uma lista parcial.
+
+Utilizar uma fonte oficial de dados territoriais, com processo de atualização e validação.
+
+## 3.2. Filtros geográficos
+
+Criar filtros combináveis:
+
+```typescript
+export interface GeographicFilters {
+  countryCode?: "BR";
+  regionCode?: string;
+  stateCode?: string;
+  municipalityCode?: string;
+}
+```
+
+Exemplo de aplicação:
+
+```typescript
+function matchesGeography(
+  location: CompanyLocation,
+  filters: GeographicFilters
+): boolean {
+  if (
+    filters.stateCode &&
+    location.geography.stateCode !== filters.stateCode
+  ) {
+    return false;
+  }
+
+  if (
+    filters.municipalityCode &&
+    location.geography.municipalityCode !==
+      filters.municipalityCode
+  ) {
+    return false;
+  }
+
+  if (
+    filters.regionCode &&
+    location.geography.regionCode !== filters.regionCode
+  ) {
+    return false;
+  }
+
+  return true;
+}
+```
+
+Este exemplo representa a lógica de validação. A implementação real deve considerar consultas Firestore eficientes, índices compostos e paginação.
+
+Não carregar todas as empresas do Brasil para depois filtrar tudo no navegador.
+
+---
+
+# 4. AVALIAÇÕES E INTEGRIDADE DOS INDICADORES
+
+As avaliações precisam ter estrutura padronizada, validação de entrada, controle de publicação e rastreabilidade.
+
+## 4.1. Modelo de avaliação
+
+```typescript
+export type ReviewStatus =
+  | "pending"
+  | "approved"
+  | "rejected";
+
+export interface CompanyReview {
+  id: string;
+  companyId: string;
+  locationId?: string;
+
+  authorUid: string;
+
+  employmentStatus:
+    | "current"
+    | "former"
+    | "candidate"
+    | "other";
+
+  jobTitle: string;
+  department?: string;
+
+  employmentPeriod?: {
+    startYear?: number;
+    endYear?: number;
+  };
+
+  ratings: {
+    management: number;
+    workEnvironment: number;
+    compensation: number;
+    benefits: number;
+    safety: number;
+    careerGrowth: number;
+  };
+
+  comment: string;
+
+  moderation: {
+    status: ReviewStatus;
+    reviewedBy?: string;
+    reviewedAt?: Timestamp;
+    reason?: string;
+  };
+
+  isSimulated: boolean;
+  excludedFromMetrics: boolean;
+
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+```
+
+Os campos devem ser adaptados aos modelos existentes e às funcionalidades reais da plataforma.
+
+Não duplicar campos que já tenham representação equivalente.
+
+## 4.2. Validação
+
+Utilizar uma biblioteca de validação compatível com o projeto, como Zod, caso ainda não exista uma solução equivalente.
+
+Exemplo:
+
+```typescript
+import { z } from "zod";
+
+export const ReviewSchema = z.object({
+  companyId: z.string().min(1),
+  locationId: z.string().optional(),
+  jobTitle: z.string().trim().min(2).max(120),
+
+  ratings: z.object({
+    management: z.number().int().min(1).max(5),
+    workEnvironment: z.number().int().min(1).max(5),
+    compensation: z.number().int().min(1).max(5),
+    benefits: z.number().int().min(1).max(5),
+    safety: z.number().int().min(1).max(5),
+    careerGrowth: z.number().int().min(1).max(5)
+  }),
+
+  comment: z.string().trim().min(20).max(5000)
+});
+```
+
+Validar novamente no servidor, independentemente das validações do frontend.
+
+Nunca aceitar do cliente:
+- `authorUid` arbitrário.
+- `moderation.status = "approved"`.
+- `isSimulated = false` como garantia de autenticidade.
+- `excludedFromMetrics = false` como autorização.
+- Identidade administrativa.
+- Datas de aprovação.
+- Identificadores de revisores.
+
+Esses campos devem ser controlados exclusivamente pelo backend.
+
+## 4.3. Fluxo de publicação
+
+```text
+Usuário envia avaliação
+        |
+        v
+Validação no servidor
+        |
+        v
+Verificação de autenticação
+        |
+        v
+Verificação antispam e antifraude
+        |
+        v
+Status = pending
+        |
+        v
+Fila de moderação
+        |
+        +---- Rejeitada
+        |
+        +---- Aprovada
+                  |
+                  v
+           Disponível publicamente
+                  |
+                  v
+           Elegível para métricas
+```
+
+Nenhuma avaliação pendente ou rejeitada pode aparecer como avaliação aprovada.
+
+O usuário não pode aprovar a própria avaliação.
+
+A moderação deve utilizar os mesmos critérios para avaliações positivas e negativas.
+
+Crítica legítima não pode ser rejeitada simplesmente por ser desfavorável à empresa.
+
+Relatos individuais devem ser apresentados como experiências relatadas por usuários, não como fatos comprovados automaticamente.
+
+---
+
+# 5. CÁLCULO DOS INDICADORES
+
+Auditar integralmente `src/lib/companyMetrics.ts` e todos os locais em que os indicadores são calculados.
+
+O cálculo deve utilizar somente avaliações elegíveis.
+
+## 5.1. Filtro centralizado
+
+```typescript
+export function getEligibleReviews(
+  reviews: CompanyReview[]
+): CompanyReview[] {
+  return reviews.filter(review =>
+    review.moderation.status === "approved" &&
+    review.isSimulated === false &&
+    review.excludedFromMetrics === false
+  );
+}
+```
+
+Não duplicar regras de elegibilidade em diferentes componentes.
+
+Todas as métricas devem utilizar uma função centralizada.
+
+## 5.2. Média
+
+```typescript
+export function calculateAverage(
+  values: number[]
+): number | null {
+  if (values.length === 0) {
+    return null;
+  }
+
+  const validValues = values.filter(
+    value =>
+      Number.isFinite(value) &&
+      value >= 1 &&
+      value <= 5
+  );
+
+  if (validValues.length === 0) {
+    return null;
+  }
+
+  const total = validValues.reduce(
+    (sum, value) => sum + value,
+    0
+  );
+
+  return Number((total / validValues.length).toFixed(2));
+}
+```
+
+Não converter ausência de avaliações em nota zero.
+
+Não apresentar uma média sem informar o tamanho da amostra.
+
+## 5.3. Proteção contra contaminação
+
+Auditar especialmente:
+
+`POST /api/companies/:companyId/recalculate`
+
+A rota deve:
+- Exigir autenticação.
+- Exigir autorização administrativa.
+- Verificar o estado da conta.
+- Preservar `isSimulated`.
+- Preservar `excludedFromMetrics`.
+- Recalcular apenas dados elegíveis.
+- Registrar auditoria.
+- Evitar execuções concorrentes desnecessárias.
+- Tratar erros sem corromper agregações.
+
+Corrigir qualquer mapeamento que descarte as flags de exclusão.
+
+Não permitir que uma avaliação simulada ou excluída volte a influenciar os indicadores durante um recálculo.
+
+## 5.4. Amostras pequenas
+
+Os indicadores devem mostrar:
+
+- Média.
+- Quantidade de avaliações.
+- Período analisado.
+- Critérios utilizados.
+- Limitações estatísticas.
+
+Implementar regras de apresentação para amostras pequenas.
+
+Não inventar uma nota ou criar dados artificiais para preencher gráficos.
+
+---
+
+# 6. SEGURANÇA FIRESTORE
+
+Auditar integralmente `firestore.rules` e seus testes.
+
+O padrão deve ser negar acesso por padrão.
+
+Exemplo conceitual:
+
+```javascript
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function verified() {
+      return signedIn()
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return verified()
+        && request.auth.token.email == 'ADMIN_EMAIL_CONFIGURADO';
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if resource.data.moderation.status == "approved"
+        || isAdmin();
+
+      allow create: if verified()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.moderation.status == "pending";
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
+
+IMPORTANTE:
+
+Este bloco é um modelo conceitual. Não copie literalmente sem avaliar os caminhos reais, os formatos dos documentos e a compatibilidade com a aplicação.
+
+A solução final deve:
+- Restringir a leitura de documentos privados.
+- Impedir alteração de autor.
+- Impedir publicação direta pelo cliente.
+- Impedir manipulação de métricas.
+- Impedir elevação de privilégio.
+- Restringir operações administrativas.
+- Evitar exposição de dados pessoais.
+- Garantir que documentos pendentes não sejam públicos.
+
+Toda operação realizada com Firebase Admin SDK deve ter autorização própria no backend, pois o SDK administrativo não está sujeito às regras de segurança do Firestore.
+
+---
+
+# 7. PROTEÇÃO DE IDENTIDADE E LGPD
+
+Separar identidade privada e identidade pública.
+
+Não utilizar o documento de autenticação como perfil público.
+
+Exemplo:
+
+```typescript
+export interface PrivateUserProfile {
+  uid: string;
+  email: string;
+  createdAt: Timestamp;
+  status: "active" | "suspended" | "disabled";
+}
+
+export interface PublicUserProfile {
+  uid: string;
+  displayName: string;
+  pseudonymous: boolean;
+  createdAt: Timestamp;
+}
+```
+
+O perfil público não deve conter:
+- E-mail.
+- Telefone.
+- CPF.
+- Endereço residencial.
+- Dados privados de autenticação.
+- Identificadores internos sensíveis.
+
+Implementar:
+- Controle de acesso por função.
+- Política de retenção.
+- Registro de consentimentos quando aplicável.
+- Processo de solicitação de acesso aos dados.
+- Processo de correção de dados.
+- Processo de exclusão ou anonimização quando legalmente aplicável.
+- Proteção contra identificação indireta em relatos.
+- Registro de operações administrativas.
+
+Não prometer anonimato absoluto se os dados técnicos ou operacionais ainda permitirem identificação.
+
+Não registrar tokens, senhas, documentos pessoais ou conteúdo sensível desnecessário nos logs.
+
+---
+
+# 8. API EXPRESS
+
+Auditar todas as rotas de `server.ts` e arquivos relacionados.
+
+Organizar as rotas por responsabilidade, caso a estrutura atual justifique a separação.
+
+Exemplo de organização:
+
+```text
+server/
+├── middleware/
+│   ├── authenticate.ts
+│   ├── requireAdmin.ts
+│   ├── rateLimit.ts
+│   └── validateRequest.ts
+├── routes/
+│   ├── companies.ts
+│   ├── reviews.ts
+│   ├── salaries.ts
+│   ├── interviews.ts
+│   ├── moderation.ts
+│   └── admin.ts
+├── services/
+│   ├── companyService.ts
+│   ├── reviewService.ts
+│   ├── metricsService.ts
+│   └── moderationService.ts
+├── repositories/
+│   ├── companyRepository.ts
+│   └── reviewRepository.ts
+└── firebaseAdmin.ts
+```
+
+Não realizar essa divisão mecanicamente. Reutilizar a organização atual quando ela já estiver adequada.
+
+## 8.1. Padrão de resposta
+
+```typescript
+export interface ApiSuccess<T> {
+  success: true;
+  data: T;
+}
+
+export interface ApiError {
+  success: false;
+  error: {
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+}
+```
+
+Não expor stack traces, caminhos internos ou detalhes de credenciais em respostas públicas.
+
+## 8.2. Rotas administrativas
+
+Exigir middleware administrativo em todas as rotas de administração.
+
+Exemplo:
+
+```typescript
+router.post(
+  "/companies/:companyId/recalculate",
+  authenticate,
+  requireAdmin,
+  validateCompanyId,
+  recalculateCompanyMetrics
+);
+```
+
+Criar inventário completo das rotas e classificar cada uma:
+
+| Tipo | Acesso |
+|---|---|
+| Consulta pública | Público, somente dados publicados |
+| Consulta autenticada | Usuário autenticado |
+| Contribuição | Usuário autorizado |
+| Moderação | Administrador único |
+| Administração | Administrador único |
+| Operação interna | Backend autorizado |
+
+Verificar se nenhuma rota administrativa está protegida somente por elementos de interface.
+
+---
+
+# 9. PAGINAÇÃO E DESEMPENHO
+
+Auditar especialmente `src/lib/firebase.ts` e os carregamentos realizados em `src/App.tsx`.
+
+Não utilizar limites fixos de documentos como solução definitiva de paginação.
+
+Se existem consultas limitadas a 300 ou 600 documentos, isso não significa que todos os registros estejam sendo carregados.
+
+Implementar paginação real.
+
+Exemplo:
+
+```typescript
+import {
+  collection,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  startAfter,
+  QueryDocumentSnapshot
+} from "firebase/firestore";
+
+export async function getReviewsPage(
+  pageSize: number,
+  lastDocument?: QueryDocumentSnapshot
+) {
+  const constraints = [
+    orderBy("createdAt", "desc"),
+    limit(pageSize)
+  ];
+
+  if (lastDocument) {
+    constraints.splice(
+      1,
+      0,
+      startAfter(lastDocument)
+    );
+  }
+
+  const reviewsQuery = query(
+    collection(db, "reviews"),
+    ...constraints
+  );
+
+  const snapshot = await getDocs(reviewsQuery);
+
+  return {
+    items: snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    })),
+    lastDocument: snapshot.docs.at(-1) ?? null,
+    hasMore: snapshot.size === pageSize
+  };
+}
+```
+
+Adaptar o código às estruturas reais e aos filtros utilizados.
+
+Implementar:
+- Paginação por cursor.
+- Carregamento sob demanda.
+- Consultas por empresa.
+- Consultas por município.
+- Consultas por período.
+- Consultas por cargo.
+- Cache quando tecnicamente apropriado.
+- Índices compostos necessários.
+- Tratamento de resultados vazios.
+- Estados de carregamento e erro.
+
+Não fazer download de toda a base para calcular indicadores no frontend.
+
+Avaliar agregações no backend e mecanismos de atualização incremental.
+
+---
+
+# 10. SALÁRIOS E COMPARAÇÃO CLT/PJ
+
+Auditar `src/lib/salaryCalculator.ts`.
+
+Não apresentar cálculos aproximados como valores exatos.
+
+Separar:
+- Salário bruto.
+- Salário líquido estimado.
+- Benefícios monetários.
+- Benefícios não monetários.
+- Adicionais.
+- Horas extras.
+- Adicional noturno.
+- Descontos.
+- Encargos.
+- Custos profissionais.
+
+A comparação CLT/PJ deve explicitar premissas.
+
+Não presumir que toda pessoa PJ pertence ao mesmo regime tributário.
+
+Considerar, conforme aplicabilidade e regras vigentes:
+- Simples Nacional.
+- Anexos tributários.
+- Fator R.
+- Pró-labore.
+- INSS.
+- IRPF.
+- ISS.
+- Custos contábeis.
+- Férias não remuneradas.
+- Ausência de 13º salário.
+- Ausência de FGTS.
+- Benefícios fornecidos pelo contratante.
+
+Criar um modelo de resultado com premissas transparentes:
+
+```typescript
+export interface CompensationEstimate {
+  contractType: "CLT" | "PJ";
+
+  grossMonthly: number;
+  estimatedNetMonthly: number;
+
+  monthlyBenefits: number;
+  annualBonuses: number;
+  annualCosts: number;
+
+  assumptions: string[];
+  warnings: string[];
+
+  calculationDate: string;
+  taxRulesVersion: string;
+}
+```
+
+As regras tributárias devem ser atualizáveis e validadas com fontes oficiais.
+
+Não codificar alíquotas permanentes sem controle de vigência.
+
+---
+
+# 11. MODERAÇÃO E CONFIABILIDADE
+
+Auditar todos os fluxos de contribuição.
+
+O fallback determinístico de moderação não pode ser tratado como aprovação automática.
+
+Se uma operação retornar:
+
+```typescript
+{
+  pendingManualReview: true
+}
+```
+
+o conteúdo deve permanecer pendente até decisão administrativa.
+
+Implementar:
+- Fila de moderação.
+- Motivo de rejeição.
+- Histórico de decisões.
+- Registro do administrador responsável.
+- Denúncias.
+- Detecção de spam.
+- Detecção de duplicidade.
+- Limitação de frequência.
+- Proteção contra avaliações automatizadas.
+- Histórico de alterações.
+
+Não utilizar IA como autoridade final para determinar se uma crítica é verdadeira ou falsa.
+
+A IA pode auxiliar na identificação de dados pessoais, ameaças, spam, linguagem abusiva e possíveis violações, mas decisões de moderação devem respeitar critérios objetivos e permitir análise humana.
+
+---
+
+# 12. EXPERIÊNCIA DO USUÁRIO E INTERFACE
+
+Auditar todos os componentes React.
+
+Preservar a identidade visual existente quando estiver adequada.
+
+Não criar uma interface genérica de dashboard administrativo como substituição da experiência atual.
+
+A plataforma deve ser funcional em:
+- Desktop.
+- Tablets.
+- Smartphones.
+
+Implementar estados completos para:
+- Carregamento.
+- Erro.
+- Nenhum resultado.
+- Resultado parcial.
+- Conteúdo pendente.
+- Conteúdo aprovado.
+- Conta suspensa.
+- Sessão expirada.
+- Falha de conexão.
+
+Os formulários devem possuir:
+- Validação.
+- Mensagens claras.
+- Prevenção de envio duplicado.
+- Confirmação quando necessária.
+- Preservação de dados digitados em falhas recuperáveis.
+
+Os filtros devem manter consistência entre interface, URL quando aplicável e consultas ao backend.
+
+Não apresentar dados fictícios em gráficos ou cartões.
+
+---
+
+# 13. AUDITORIA ADMINISTRATIVA
+
+Criar ou consolidar uma trilha de auditoria.
+
+```typescript
+export interface AuditLog {
+  id: string;
+
+  actorUid: string;
+  action: string;
+
+  entityType: string;
+  entityId: string;
+
+  timestamp: Timestamp;
+
+  result: "success" | "failure";
+
+  metadata?: Record<string, unknown>;
+}
+```
+
+Registrar operações relevantes:
+- Aprovação de avaliações.
+- Rejeição de avaliações.
+- Alteração de empresas.
+- Alteração de unidades.
+- Exclusão lógica.
+- Exclusão ou anonimização de dados.
+- Reprocessamento de métricas.
+- Suspensão de usuários.
+- Alterações administrativas.
+
+Os registros de auditoria não podem ser modificáveis pelos usuários comuns.
+
+Não armazenar informações pessoais ou segredos desnecessários no campo `metadata`.
+
+---
+
+# 14. TESTES AUTOMATIZADOS
+
+Não considerar a implementação concluída sem executar os testes disponíveis.
+
+Criar ou ampliar testes para:
+
+## 14.1. Autorização
+
+- Usuário anônimo não acessa operações privadas.
+- Usuário comum não acessa rotas administrativas.
+- Usuário suspenso não consegue contribuir.
+- Administrador consegue executar operações autorizadas.
+- Alterar dados do frontend não concede privilégios.
+
+## 14.2. Avaliações
+
+- Avaliação válida pode ser enviada.
+- Nota inferior a 1 é rejeitada.
+- Nota superior a 5 é rejeitada.
+- Avaliação sem empresa é rejeitada.
+- Usuário não pode atribuir avaliação a outro autor.
+- Conteúdo pendente não aparece publicamente.
+- Conteúdo rejeitado não entra nas métricas.
+
+## 14.3. Indicadores
+
+- Avaliações simuladas não entram nos cálculos.
+- Avaliações excluídas não entram nos cálculos.
+- Avaliações pendentes não entram nos cálculos.
+- Avaliações rejeitadas não entram nos cálculos.
+- Média sem registros retorna `null`.
+- Recálculo preserva flags de exclusão.
+
+## 14.4. Geografia
+
+- Consulta por estado.
+- Consulta por município.
+- Consulta por região.
+- Consulta nacional.
+- Empresa com várias unidades.
+- Unidades em estados diferentes.
+- Localização desconhecida.
+- Código IBGE inválido.
+
+## 14.5. Paginação
+
+- Primeira página.
+- Próxima página.
+- Última página.
+- Página vazia.
+- Documentos duplicados entre páginas.
+- Ordenação consistente.
+- Alteração de dados durante a navegação.
+
+Executar testes de regras Firestore com o Firebase Emulator quando aplicável.
+
+Criar testes de integração para as rotas Express.
+
+Criar testes unitários para serviços de cálculo e validação.
+
+---
+
+# 15. CONFIGURAÇÃO E INFRAESTRUTURA
+
+Auditar:
+
+- `package.json`
+- `firebase.json`
+- `.firebaserc`
+- `.env.example`
+- `firestore.rules`
+- `firestore.indexes.json`
+- `server/firebaseAdmin.ts`
+- Configurações de produção.
+- Configurações de desenvolvimento.
+
+Verificar especialmente se o projeto Firebase configurado corresponde ao banco de dados correto.
+
+Já foi identificada uma divergência histórica entre identificadores de projeto Firebase e configuração de banco de dados. Não presumir que uma alteração seja correta sem validar a continuidade dos dados.
+
+Não executar deploy até confirmar:
+- Projeto de destino.
+- Banco de dados.
+- Credenciais.
+- Variáveis de ambiente.
+- Regras.
+- Índices.
+- Estratégia de backup.
+
+Não versionar:
+- Chaves privadas.
+- Tokens.
+- Senhas.
+- Arquivos de credenciais.
+- Segredos de serviços.
+
+Corrigir a nomenclatura dos scripts de qualidade.
+
+Se o script `lint` executar somente `tsc --noEmit`, ele deve ser renomeado para `typecheck`, ou deve ser implementado um ESLint real.
+
+Exemplo:
+
+```json
+{
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "build": "vite build"
+  }
+}
+```
+
+Adaptar aos comandos e ferramentas já instalados. Não substituir scripts funcionais sem verificar suas dependências.
+
+---
+
+# 16. MIGRAÇÕES E COMPATIBILIDADE
+
+Qualquer alteração de estrutura de dados deve possuir estratégia de migração.
+
+Criar scripts idempotentes sempre que possível.
+
+Exemplo conceitual:
+
+```typescript
+interface Migration {
+  id: string;
+  description: string;
+
+  execute(): Promise<void>;
+  validate(): Promise<boolean>;
+}
+```
+
+Toda migração deve:
+1. Identificar documentos afetados.
+2. Verificar a estrutura atual.
+3. Preservar os campos existentes.
+4. Aplicar alterações controladas.
+5. Registrar resultados.
+6. Permitir reexecução segura quando tecnicamente possível.
+7. Possuir validação posterior.
+8. Ter plano de recuperação.
+
+Não apagar coleções nem recriar o banco para resolver incompatibilidades.
+
+Não mudar IDs de documentos sem justificativa e estratégia explícita.
+
+---
+
+# 17. DESEMPENHO E ESCALABILIDADE NACIONAL
+
+O sistema deve estar preparado para crescimento de dados de todo o Brasil.
+
+Avaliar:
+- Volume de avaliações.
+- Volume de empresas.
+- Quantidade de estabelecimentos.
+- Consultas por município.
+- Consultas nacionais.
+- Custos de leitura do Firestore.
+- Custo de agregações.
+- Concorrência.
+- Cache.
+- Limites de execução.
+- Rate limiting.
+- Processamento assíncrono.
+
+Não implementar uma consulta que dependa de carregar milhares de documentos para cada acesso à página.
+
+Projetar agregações incrementais quando forem necessárias.
+
+Não utilizar um único documento de métricas atualizado simultaneamente por todos os usuários sem controle de concorrência.
+
+Considerar transações, lotes, tarefas assíncronas ou particionamento de contadores, conforme o volume e os limites reais do Firestore.
+
+---
+
+# 18. ORDEM OBRIGATÓRIA DE EXECUÇÃO
+
+Executar as fases nesta ordem:
+
+**FASE 1 — Inventário técnico**
+- Inspecionar arquivos.
+- Identificar arquitetura.
+- Mapear funcionalidades.
+- Identificar dependências.
+- Mapear riscos.
+
+**FASE 2 — Segurança**
+- Corrigir autorização.
+- Corrigir rotas administrativas.
+- Corrigir regras Firestore.
+- Proteger dados pessoais.
+- Corrigir exposição de informações.
+
+**FASE 3 — Integridade de dados**
+- Revisar modelos.
+- Corrigir validações.
+- Corrigir fluxos de moderação.
+- Corrigir indicadores.
+- Preservar flags de exclusão.
+
+**FASE 4 — Abrangência nacional**
+- Consolidar estrutura territorial.
+- Implementar códigos IBGE.
+- Corrigir filtros.
+- Corrigir relacionamentos entre empresas e unidades.
+
+**FASE 5 — Desempenho**
+- Implementar paginação.
+- Revisar consultas.
+- Corrigir carregamentos excessivos.
+- Avaliar agregações e cache.
+
+**FASE 6 — Funcionalidades**
+- Revisar avaliações.
+- Revisar salários.
+- Revisar entrevistas.
+- Revisar comentários.
+- Revisar denúncias.
+- Revisar administração.
+
+**FASE 7 — Testes**
+- Executar testes unitários.
+- Executar testes de integração.
+- Executar testes de segurança.
+- Executar build.
+- Corrigir regressões.
+
+**FASE 8 — Documentação**
+- Atualizar README.
+- Atualizar `.env.example`.
+- Documentar arquitetura.
+- Documentar modelos.
+- Documentar implantação.
+- Documentar migrações.
+- Documentar limitações conhecidas.
+
+**FASE 9 — Validação final**
+- Revisar alterações.
+- Verificar integridade.
+- Verificar compatibilidade.
+- Apresentar evidências.
+
+---
+
+# 19. FORMATO OBRIGATÓRIO DO RELATÓRIO FINAL
+
+Ao concluir, apresentar:
+
+## A. Diagnóstico
+Problemas encontrados, com arquivos e linhas correspondentes.
+
+## B. Correções implementadas
+Para cada correção:
+- Arquivo.
+- Problema.
+- Alteração realizada.
+- Justificativa.
+- Resultado esperado.
+
+## C. Código
+Apresentar os principais trechos alterados e explicar decisões técnicas relevantes.
+
+## D. Testes
+Apresentar:
+- Comando executado.
+- Resultado real.
+- Quantidade de testes aprovados.
+- Quantidade de testes reprovados.
+- Falhas pendentes.
+
+Não afirmar que um teste passou sem executá-lo.
+
+## E. Segurança
+Apresentar uma matriz:
+
+| Área | Situação | Evidência |
+|---|---|---|
+| Autenticação | | |
+| Autorização administrativa | | |
+| Firestore Rules | | |
+| API Express | | |
+| Dados pessoais | | |
+| Moderação | | |
+| Integridade de métricas | | |
+
+## F. Pendências
+Listar tudo o que não foi possível concluir e explicar exatamente por quê.
+
+## G. Próximas ações
+Informar configurações manuais, credenciais ou decisões que dependam do administrador.
+
+---
+
+# 20. CRITÉRIOS FINAIS DE ACEITAÇÃO
+
+O trabalho só poderá ser considerado concluído quando:
+
+1. O sistema continuar funcionando com sua arquitetura existente, salvo alterações justificadas.
+2. Existir somente um administrador.
+3. Usuários colaboradores não conseguirem executar operações administrativas.
+4. Empresas não possuírem contas ou privilégios na plataforma.
+5. Os dados pessoais estiverem protegidos.
+6. Conteúdos pendentes não forem publicados.
+7. Indicadores não utilizarem avaliações simuladas, excluídas ou não aprovadas.
+8. Recálculos preservarem a integridade dos dados.
+9. O sistema estiver preparado para os estados e municípios do Brasil.
+10. Empresas e estabelecimentos forem representados corretamente.
+11. Consultas possuírem paginação real.
+12. Os cálculos apresentarem premissas transparentes.
+13. As regras de segurança estiverem testadas.
+14. O build estiver funcionando.
+15. As alterações estiverem documentadas.
+
+**INSTRUÇÃO FINAL:**
+
+Não quero somente um diagnóstico, uma explicação ou uma lista de sugestões.
+
+Quero trabalho efetivo no código-fonte do Empregômetro.
+
+Examine os arquivos existentes, identifique os problemas concretos, modifique os arquivos necessários, implemente as soluções, crie os testes correspondentes e valide os resultados.
+
+Não invente funcionalidades para preencher lacunas. Não simule testes. Não esconda erros. Não sacrifique segurança para acelerar a implementação.
+
+Preserve o que funciona, corrija o que está errado e evolua o que está incompleto.
+
+O resultado esperado é um sistema tecnicamente consistente, independente, confiável, seguro e preparado para operar em escala nacional.

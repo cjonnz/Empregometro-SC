@@ -741,29 +741,42 @@ export const NewReviewModal: React.FC<NewReviewModalProps> = ({
 
   const runServerFailClosedModeration = async (
     body: Record<string, unknown>
-  ): Promise<{ ok: boolean; reason?: string }> => {
-    const authHeaders = await getAuthHeaders();
-    const checkRes = await fetch("/api/content-check", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeaders,
-      },
-      body: JSON.stringify(body),
-    });
+  ): Promise<{ ok: boolean; pendingManualReview?: boolean; reason?: string }> => {
+    try {
+      const authHeaders = await getAuthHeaders();
+      const checkRes = await fetch("/api/content-check", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders,
+        },
+        body: JSON.stringify(body),
+      });
 
-    const checkPayload = await checkRes.json().catch(() => null);
-    if (!checkRes.ok || !checkPayload || checkPayload.approved !== true) {
+      const checkPayload = await checkRes.json().catch(() => null);
+      if (!checkRes.ok || !checkPayload || checkPayload.approved !== true) {
+        return {
+          ok: false,
+          pendingManualReview: Boolean(checkPayload?.pendingManualReview),
+          reason:
+            checkPayload?.reason ||
+            checkPayload?.error ||
+            "A verificação automática bloqueou este envio no momento. Revise o texto ou tente novamente em instantes.",
+        };
+      }
+
+      return {
+        ok: true,
+        pendingManualReview: Boolean(checkPayload?.pendingManualReview),
+      };
+    } catch {
       return {
         ok: false,
+        pendingManualReview: true,
         reason:
-          checkPayload?.reason ||
-          checkPayload?.error ||
-          "A verificação automática bloqueou este envio no momento. Revise o texto ou tente novamente em instantes.",
+          "Falha ao validar o conteúdo na moderação do servidor. Publicação automática bloqueada por segurança (fail-closed).",
       };
     }
-
-    return { ok: true };
   };
 
   const resolveCompany = async (): Promise<Company | null> => {
@@ -965,6 +978,8 @@ export const NewReviewModal: React.FC<NewReviewModalProps> = ({
       showToast(
         isAdmin
           ? "Avaliação anônima publicada com sucesso."
+          : modResult.pendingManualReview
+          ? "Avaliação retida em fila de moderação manual (fail-closed) até revisão da equipe. Acompanhe o status em Meu Perfil."
           : "Avaliação enviada para análise da moderação. Acompanhe o status em Meu Perfil.",
         "success"
       );
@@ -1067,6 +1082,8 @@ export const NewReviewModal: React.FC<NewReviewModalProps> = ({
       showToast(
         isAdmin
           ? "Salário publicado na pesquisa salarial."
+          : modResult.pendingManualReview
+          ? "Salário encaminhado para revisão manual (fail-closed) antes de integrar as estatísticas."
           : "Salário enviado para moderação! Após validação, será exibido nas estatísticas públicas.",
         "success"
       );
@@ -1172,6 +1189,8 @@ export const NewReviewModal: React.FC<NewReviewModalProps> = ({
       showToast(
         isAdmin
           ? "Relato de entrevista publicado com sucesso."
+          : modResult.pendingManualReview
+          ? "Relato de entrevista enviado para moderação manual (fail-closed). Acompanhe o status em Meu Perfil."
           : "Relato de entrevista enviado para moderação! Acompanhe o status em Meu Perfil.",
         "success"
       );

@@ -19,6 +19,7 @@ import {
   applySecurityHeaders,
   createCorsMiddleware,
 } from "./server/infra";
+import { z } from "zod";
 import {
   verifyRequestIdToken,
   checkIsAdminToken,
@@ -27,6 +28,17 @@ import {
   getAdminAuth,
   isAdminSdkIamError,
 } from "./server/firebaseAdmin";
+import {
+  authenticateRequest,
+  requireVerifiedActiveUser,
+  requireAdmin,
+  type AuthenticatedRequest,
+} from "./server/middleware/auth";
+import {
+  mapFirestoreReviewDoc,
+  inFlightRecalculations,
+  recordAdminAuditLogServer,
+} from "./server/reviewUtils";
 import {
   extractModerationInputs,
   runFailClosedContentCheck,
@@ -47,6 +59,29 @@ import { GeminiInterviewService } from "./server/geminiInterviewService";
 import { InterpretRequestSchema } from "./src/lib/interviewValidation";
 import { computeCompanyMetrics } from "./src/lib/companyMetrics";
 import type { Review } from "./src/types";
+
+const ContentCheckBodySchema = z
+  .object({
+    type: z.enum(["review", "reply", "salary", "interview", "company"]).optional(),
+    contentType: z.enum(["review", "reply", "salary", "interview", "company"]).optional(),
+    title: z.string().max(300).optional(),
+    role: z.string().max(160).optional(),
+    department: z.string().max(160).optional(),
+    pros: z.string().max(4000).optional(),
+    cons: z.string().max(4000).optional(),
+    freeComment: z.string().max(4000).optional(),
+    content: z.string().max(3000).optional(),
+    advice: z.string().max(3000).optional(),
+    companyName: z.string().max(200).optional(),
+    stages: z.array(z.string().max(120)).max(25).optional(),
+    questionsAsked: z.array(z.string().max(300)).max(25).optional(),
+  })
+  .passthrough();
+
+const SuspendUserBodySchema = z.object({
+  isSuspended: z.boolean(),
+  reason: z.string().max(300).optional(),
+});
 
 dotenv.config();
 
@@ -414,13 +449,17 @@ app.get("/api/explore/summary", async (_req, res) => {
       db
         .collection("reviews")
         .where("status", "==", "approved")
-        .select("companyId")
+        .select("companyId", "isSimulated", "excludedFromMetrics")
         .get(),
     ]);
 
     const approvedReviewsByCompany = new Map<string, number>();
     for (const d of revSnap.docs) {
-      const cid = String(d.data()?.companyId || "");
+      const rData = d.data();
+      if (rData?.isSimulated === true || rData?.excludedFromMetrics === true) {
+        continue;
+      }
+      const cid = String(rData?.companyId || "");
       if (!cid) continue;
       approvedReviewsByCompany.set(cid, (approvedReviewsByCompany.get(cid) || 0) + 1);
     }
@@ -659,27 +698,33 @@ app.post("/api/company-digest", sensitiveActionLimiter, async (req, res) => {
       .collection("reviews")
       .where("companyId", "==", companyId)
       .where("status", "==", "approved")
-      .limit(15)
+      .limit(20)
       .get();
 
-    const approvedReviews: DigestReviewInput[] = revSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        generalRating: Number(data.generalRating ?? 0),
-        userRole: String(data.userRole || "Colaborador"),
-        pros: String(data.pros || ""),
-        cons: String(data.cons || ""),
-        updatedAt:
-          typeof data.updatedAt?.toDate === "function"
-            ? data.updatedAt.toDate().toISOString()
-            : "",
-        createdAt:
-          typeof data.createdAt?.toDate === "function"
-            ? data.createdAt.toDate().toISOString()
-            : "",
-      };
-    });
+    const approvedReviews: DigestReviewInput[] = revSnap.docs
+      .filter((d) => {
+        const data = d.data();
+        return data?.isSimulated !== true && data?.excludedFromMetrics !== true;
+      })
+      .slice(0, 15)
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          generalRating: Number(data.generalRating ?? 0),
+          userRole: String(data.userRole || "Colaborador"),
+          pros: String(data.pros || ""),
+          cons: String(data.cons || ""),
+          updatedAt:
+            typeof data.updatedAt?.toDate === "function"
+              ? data.updatedAt.toDate().toISOString()
+              : "",
+          createdAt:
+            typeof data.createdAt?.toDate === "function"
+              ? data.createdAt.toDate().toISOString()
+              : "",
+        };
+      });
 
     const textClient = getBackendTextClient();
     if (!textClient && approvedReviews.length > 0) {
@@ -745,7 +790,7 @@ app.post("/api/content-check", sensitiveActionLimiter, async (req, res) => {
       });
     }
     const suspension = await checkUserSuspensionStatus(decoded.uid);
-    if (suspension.isSuspended) {
+    if (suspension.isSuspended || suspension.isDisabled) {
       return res.status(403).json({
         approved: false,
         reason:
@@ -753,9 +798,17 @@ app.post("/api/content-check", sensitiveActionLimiter, async (req, res) => {
       });
     }
 
+    const bodyParse = ContentCheckBodySchema.safeParse(req.body || {});
+    if (!bodyParse.success) {
+      return res.status(400).json({
+        approved: false,
+        reason: "Formato inválido para verificação de conteúdo.",
+      });
+    }
+
     const textClient = getBackendTextClient();
     if (!textClient) {
-      const { title, pros, cons, combined } = extractModerationInputs(req.body || {});
+      const { title, pros, cons, combined } = extractModerationInputs(bodyParse.data);
       if (!combined) {
         return res.status(400).json({
           approved: false,
@@ -1300,34 +1353,9 @@ app.post("/api/account/delete", sensitiveActionLimiter, async (req, res) => {
         .where("companyId", "==", cid)
         .where("status", "==", "approved")
         .get();
-      const approvedReviews: Review[] = approvedSnap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          companyId: data.companyId,
-          companyName: data.companyName,
-          userId: data.authorUid,
-          userRole: data.userRole,
-          department: data.department || "Geral",
-          employeeStatus: data.employeeStatus,
-          contractType: data.contractType,
-          workSchedule: data.workSchedule,
-          workShift: data.workShift || "Diurno / Comercial",
-          workYears: data.workYears,
-          experienceYear: Number(data.experienceYear ?? 2026),
-          generalRating: Number(data.generalRating ?? 4),
-          categoryRatings: data.categoryRatings,
-          title: data.title,
-          pros: data.pros,
-          cons: data.cons,
-          helpfulCount: Number(data.helpfulCount ?? 0),
-          unhelpfulCount: Number(data.unhelpfulCount ?? 0),
-          reportsCount: Number(data.reportsCount ?? 0),
-          status: "approved",
-          createdAt: new Date().toISOString(),
-          userDisplayName: data.userDisplayName || "Colaborador Anônimo",
-        };
-      });
+      const approvedReviews: Review[] = approvedSnap.docs.map((d) =>
+        mapFirestoreReviewDoc(d.id, d.data())
+      );
       const metrics = computeCompanyMetrics(approvedReviews);
       await compRef.update({
         overallRating: metrics.overallRating,
@@ -1367,16 +1395,15 @@ app.post("/api/account/delete", sensitiveActionLimiter, async (req, res) => {
   }
 });
 
-// Recalculate and persist aggregated company metrics via Admin SDK (when IAM available)
+// Recalculate and persist aggregated company metrics via Admin SDK (admin-only, concurrency-locked, audited)
 app.post(
   "/api/companies/:companyId/recalculate",
   sensitiveActionLimiter,
-  async (req, res) => {
-    const decoded = await verifyRequestIdToken(req);
-    if (!decoded || !decoded.email_verified) {
-      return res.status(401).json({ error: "Autenticação obrigatória." });
-    }
-
+  authenticateRequest,
+  requireVerifiedActiveUser,
+  requireAdmin,
+  async (req: AuthenticatedRequest, res) => {
+    const decoded = req.user!;
     const companyId = String(req.params.companyId || "").trim();
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(companyId)) {
       return res.status(400).json({ error: "Identificador de empresa inválido." });
@@ -1387,6 +1414,14 @@ app.post(
       return res.json({ updated: false, requiresExternalIam: true });
     }
 
+    if (inFlightRecalculations.has(companyId)) {
+      return res.status(409).json({
+        updated: false,
+        error: "Recálculo de métricas já está em andamento para esta empresa.",
+      });
+    }
+
+    inFlightRecalculations.add(companyId);
     try {
       const compRef = db.collection("companies").doc(companyId);
       const compSnap = await compRef.get();
@@ -1400,34 +1435,9 @@ app.post(
         .where("status", "==", "approved")
         .get();
 
-      const approvedReviews: Review[] = revSnap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          companyId: data.companyId,
-          companyName: data.companyName,
-          userId: data.authorUid,
-          userRole: data.userRole,
-          department: data.department || "Geral",
-          employeeStatus: data.employeeStatus,
-          contractType: data.contractType,
-          workSchedule: data.workSchedule,
-          workShift: data.workShift || "Diurno / Comercial",
-          workYears: data.workYears,
-          experienceYear: Number(data.experienceYear ?? 2026),
-          generalRating: Number(data.generalRating ?? 4),
-          categoryRatings: data.categoryRatings,
-          title: data.title,
-          pros: data.pros,
-          cons: data.cons,
-          helpfulCount: Number(data.helpfulCount ?? 0),
-          unhelpfulCount: Number(data.unhelpfulCount ?? 0),
-          reportsCount: Number(data.reportsCount ?? 0),
-          status: "approved",
-          createdAt: new Date().toISOString(),
-          userDisplayName: data.userDisplayName || "Colaborador Anônimo",
-        };
-      });
+      const approvedReviews: Review[] = revSnap.docs.map((d) =>
+        mapFirestoreReviewDoc(d.id, d.data())
+      );
 
       const metrics = computeCompanyMetrics(approvedReviews);
       await compRef.update({
@@ -1440,88 +1450,150 @@ app.post(
       });
       exploreSummaryCache.clear();
 
+      await recordAdminAuditLogServer(db, {
+        actorUid: decoded.uid,
+        action: "COMPANY_METRICS_RECALCULATED",
+        entityType: "company",
+        entityId: companyId,
+        result: "success",
+        metadata: {
+          ratingsCount: metrics.ratingsCount,
+          overallRating: metrics.overallRating,
+        },
+      });
+
       return res.json({ updated: true, metrics });
     } catch (err) {
       return res.json({
         updated: false,
         requiresExternalIam: isAdminSdkIamError(err),
       });
+    } finally {
+      inFlightRecalculations.delete(companyId);
     }
   }
 );
 
 // Single-Admin Policy Endpoints (delegation locked exclusively to primary admin)
-app.get("/api/admin/roles", adminActionLimiter, async (req, res) => {
-  const decoded = await verifyRequestIdToken(req);
-  if (!decoded) {
-    return res.status(401).json({ error: "Autenticação necessária." });
+app.get(
+  "/api/admin/roles",
+  adminActionLimiter,
+  authenticateRequest,
+  requireAdmin,
+  async (_req, res) => {
+    return res.json({
+      roles: [],
+      bootstrapEmails: [],
+      singleAdminOnly: true,
+    });
   }
-  const isAdmin = await checkIsAdminToken(decoded);
-  if (!isAdmin) {
-    return res.status(403).json({ error: "Acesso restrito a administradores." });
-  }
+);
 
-  return res.json({
-    roles: [],
-    bootstrapEmails: [],
-    singleAdminOnly: true,
-  });
-});
-
-app.post("/api/admin/roles", adminActionLimiter, async (req, res) => {
-  const decoded = await verifyRequestIdToken(req);
-  if (!decoded) {
-    return res.status(401).json({ error: "Autenticação necessária." });
+app.post(
+  "/api/admin/roles",
+  adminActionLimiter,
+  authenticateRequest,
+  async (_req, res) => {
+    return res.status(403).json({
+      granted: false,
+      error: "Política de administrador único ativa: concessão de novos administradores desabilitada.",
+    });
   }
-  return res.status(403).json({
-    granted: false,
-    error: "Política de administrador único ativa: concessão de novos administradores desabilitada.",
-  });
-});
+);
 
-app.delete("/api/admin/roles/:uid", adminActionLimiter, async (req, res) => {
-  const decoded = await verifyRequestIdToken(req);
-  if (!decoded) {
-    return res.status(401).json({ error: "Autenticação necessária." });
+app.delete(
+  "/api/admin/roles/:uid",
+  adminActionLimiter,
+  authenticateRequest,
+  async (_req, res) => {
+    return res.status(403).json({
+      revoked: false,
+      error: "Política de administrador único ativa: alterações de papéis desabilitadas.",
+    });
   }
-  return res.status(403).json({
-    revoked: false,
-    error: "Política de administrador único ativa: alterações de papéis desabilitadas.",
-  });
-});
+);
+
+// Admin Audit Logs endpoint (server-side read when IAM is active)
+app.get(
+  "/api/admin/audit-logs",
+  adminActionLimiter,
+  authenticateRequest,
+  requireVerifiedActiveUser,
+  requireAdmin,
+  async (_req, res) => {
+    const db = getAdminFirestore();
+    if (!db) {
+      return res.json({ logs: [], requiresExternalIam: true });
+    }
+    try {
+      const snap = await db
+        .collection("admin_audit_logs")
+        .orderBy("timestamp", "desc")
+        .limit(100)
+        .get();
+      const logs = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          actorUid: String(data.actorUid || ""),
+          action: String(data.action || ""),
+          entityType: String(data.entityType || ""),
+          entityId: String(data.entityId || ""),
+          result: data.result || "success",
+          metadata: data.metadata || {},
+          timestamp:
+            typeof data.timestamp?.toDate === "function"
+              ? data.timestamp.toDate().toISOString()
+              : new Date().toISOString(),
+        };
+      });
+      return res.json({ logs, requiresExternalIam: false });
+    } catch (err) {
+      return res.json({
+        logs: [],
+        requiresExternalIam: isAdminSdkIamError(err),
+      });
+    }
+  }
+);
 
 // Admin-protected catalog seeding endpoint (explicit action only)
-app.post("/api/admin/seed", adminActionLimiter, async (req, res) => {
-  const decoded = await verifyRequestIdToken(req);
-  if (!decoded) {
-    return res.status(401).json({ error: "Autenticação necessária." });
+app.post(
+  "/api/admin/seed",
+  adminActionLimiter,
+  authenticateRequest,
+  requireVerifiedActiveUser,
+  requireAdmin,
+  async (req: AuthenticatedRequest, res) => {
+    const decoded = req.user!;
+    const { seedCatalogViaAdminDb } = await import("./server/seed");
+    const result = await seedCatalogViaAdminDb(decoded.uid);
+    if (result.seeded) {
+      await recordAdminAuditLogServer(getAdminFirestore(), {
+        actorUid: decoded.uid,
+        action: "CATALOG_SEEDED",
+        entityType: "catalog",
+        entityId: "initial-seed",
+        result: "success",
+        metadata: {
+          addedCount: result.addedCount,
+          skippedCount: result.skippedCount,
+        },
+      });
+    }
+    return res.json(result);
   }
-  const isAdmin = await checkIsAdminToken(decoded);
-  if (!isAdmin) {
-    return res.status(403).json({ error: "Acesso restrito a administradores." });
-  }
-
-  const { seedCatalogViaAdminDb } = await import("./server/seed");
-  const result = await seedCatalogViaAdminDb(decoded.uid);
-  return res.json(result);
-});
+);
 
 // Admin-protected user suspension endpoint
 app.post(
   "/api/admin/users/:uid/suspend",
   adminActionLimiter,
-  async (req, res) => {
-    const decoded = await verifyRequestIdToken(req);
-    if (!decoded) {
-      return res.status(401).json({ error: "Autenticação necessária." });
-    }
-    const isAdmin = await checkIsAdminToken(decoded);
-    if (!isAdmin) {
-      return res
-        .status(403)
-        .json({ error: "Acesso restrito a administradores." });
-    }
-
+  authenticateRequest,
+  requireVerifiedActiveUser,
+  requireAdmin,
+  async (req: AuthenticatedRequest, res) => {
+    const decoded = req.user!;
     const targetUid = String(req.params.uid || "").trim();
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(targetUid)) {
       return res.status(400).json({ error: "UID de usuário inválido." });
@@ -1532,7 +1604,12 @@ app.post(
         .json({ error: "Não é permitido suspender sua própria conta." });
     }
 
-    const { isSuspended, reason } = req.body || {};
+    const parsedBody = SuspendUserBodySchema.safeParse(req.body || {});
+    if (!parsedBody.success) {
+      return res.status(400).json({ error: "Dados de suspensão inválidos." });
+    }
+
+    const { isSuspended, reason } = parsedBody.data;
     const db = getAdminFirestore();
     if (!db) {
       return res.json({ updated: false, requiresExternalIam: true });
@@ -1546,6 +1623,7 @@ app.post(
         .doc("info");
       await privateRef.update({
         isSuspended: Boolean(isSuspended),
+        status: isSuspended ? "suspended" : "active",
         suspensionReason: isSuspended
           ? String(reason || "Violação dos Termos de Uso").slice(0, 300)
           : "",
@@ -1553,6 +1631,16 @@ app.post(
         suspendedBy: isSuspended ? decoded.uid : "",
         updatedAt: FieldValue.serverTimestamp(),
       });
+
+      await recordAdminAuditLogServer(db, {
+        actorUid: decoded.uid,
+        action: isSuspended ? "USER_SUSPENDED" : "USER_RESTORED",
+        entityType: "user",
+        entityId: targetUid,
+        result: "success",
+        metadata: { isSuspended: Boolean(isSuspended) },
+      });
+
       return res.json({ updated: true, isSuspended: Boolean(isSuspended) });
     } catch (err) {
       return res.json({

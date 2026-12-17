@@ -88,11 +88,15 @@ import {
 import {
   fetchAllCompanies,
   fetchCompaniesPage,
+  fetchCompanyBySlugOrId,
   fetchOwnCompanies,
   fetchAllReviews,
+  fetchReviewsPage,
   fetchAllReviewReplies,
   fetchAllSalaries,
+  fetchSalariesPage,
   fetchAllInterviews,
+  fetchInterviewsPage,
   fetchNationalDirectoryRecords,
   enrichCompaniesWithLiveReviews,
 } from "./lib/firebase";
@@ -197,12 +201,59 @@ const CompanyDetailRoute: React.FC<CompanyDetailRouteProps> = ({
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [onDemandCompany, setOnDemandCompany] = useState<Company | null>(null);
+  const [onDemandReviews, setOnDemandReviews] = useState<Review[]>([]);
+  const [onDemandSalaries, setOnDemandSalaries] = useState<SalaryReport[]>([]);
+  const [onDemandInterviews, setOnDemandInterviews] = useState<InterviewReport[]>([]);
+  const [resolvingOnDemand, setResolvingOnDemand] = useState<boolean>(false);
 
-  if (isLoading && companies.length === 0) {
+  const inMemoryResolved = slug ? resolveCompanyBySlugOrId(companies, slug) : undefined;
+
+  useEffect(() => {
+    let active = true;
+    if (!slug || inMemoryResolved || isLoading) {
+      setOnDemandCompany(null);
+      setResolvingOnDemand(false);
+      return;
+    }
+
+    setResolvingOnDemand(true);
+    fetchCompanyBySlugOrId(slug)
+      .then(async (found) => {
+        if (!active) return;
+        setOnDemandCompany(found);
+        if (found) {
+          const [revPage, salPage, intPage] = await Promise.all([
+            fetchReviewsPage({ companyId: found.id, pageSize: 50, statusFilter: "approved" }).catch(
+              () => ({ items: [] as Review[] })
+            ),
+            fetchSalariesPage({ companyId: found.id, pageSize: 50, statusFilter: "approved" }).catch(
+              () => ({ items: [] as SalaryReport[] })
+            ),
+            fetchInterviewsPage({ companyId: found.id, pageSize: 50, statusFilter: "approved" }).catch(
+              () => ({ items: [] as InterviewReport[] })
+            ),
+          ]);
+          if (!active) return;
+          setOnDemandReviews(revPage.items);
+          setOnDemandSalaries(salPage.items);
+          setOnDemandInterviews(intPage.items);
+        }
+      })
+      .finally(() => {
+        if (active) setResolvingOnDemand(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [slug, inMemoryResolved, isLoading]);
+
+  if ((isLoading && companies.length === 0) || (!inMemoryResolved && resolvingOnDemand)) {
     return <CompanyDetailSkeleton />;
   }
 
-  const resolved = slug ? resolveCompanyBySlugOrId(companies, slug) : undefined;
+  const resolved = inMemoryResolved || onDemandCompany || undefined;
   if (!resolved) {
     return <NotFoundPage />;
   }
@@ -211,9 +262,18 @@ const CompanyDetailRoute: React.FC<CompanyDetailRouteProps> = ({
     return <Navigate to={`/empresa/${resolved.slug}${location.hash || ""}`} replace />;
   }
 
-  const companyReviews = reviews.filter((r) => r.companyId === resolved.id);
-  const companySalaries = salaries.filter((s) => s.companyId === resolved.id);
-  const companyInterviews = interviews.filter((i) => i.companyId === resolved.id);
+  const companyReviews = mergeCatalogById(
+    reviews.filter((r) => r.companyId === resolved.id),
+    onDemandReviews
+  );
+  const companySalaries = mergeCatalogById(
+    salaries.filter((s) => s.companyId === resolved.id),
+    onDemandSalaries
+  );
+  const companyInterviews = mergeCatalogById(
+    interviews.filter((i) => i.companyId === resolved.id),
+    onDemandInterviews
+  );
 
   return (
     <CompanyDetailPage
@@ -253,7 +313,17 @@ const MainContent: React.FC = () => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewReplies, setReviewReplies] = useState<ReviewReply[]>([]);
   const [salaries, setSalaries] = useState<SalaryReport[]>([]);
+  const [salariesCursor, setSalariesCursor] =
+    useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreSalaries, setHasMoreSalaries] = useState(false);
+  const [isLoadingMoreSalaries, setIsLoadingMoreSalaries] = useState(false);
+
   const [interviews, setInterviews] = useState<InterviewReport[]>([]);
+  const [interviewsCursor, setInterviewsCursor] =
+    useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreInterviews, setHasMoreInterviews] = useState(false);
+  const [isLoadingMoreInterviews, setIsLoadingMoreInterviews] = useState(false);
+
   const [directoryOverrides, setDirectoryOverrides] = useState<
     Partial<NationalDirectoryDataset>
   >({});
@@ -286,45 +356,95 @@ const MainContent: React.FC = () => {
             lastCursor: null as QueryDocumentSnapshot<DocumentData> | null,
             hasMore: false,
           }))
-        : fetchAllCompanies({
-            includeOwnPending: uid,
-            isAdmin: false,
+        : fetchCompaniesPage({
+            pageSize: 50,
+            statusFilter: "approved",
           })
-            .then((items) => ({
-              items,
-              lastCursor: null as QueryDocumentSnapshot<DocumentData> | null,
-              hasMore: false,
-            }))
-            .catch(async () => {
+            .then(async (pageRes) => {
               const merged = new Map<string, Company>();
-              let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
-              let hasMore = false;
-              for (let pageIdx = 0; pageIdx < 5; pageIdx++) {
-                const pageRes = await fetchCompaniesPage({
-                  pageSize: 50,
-                  cursor,
-                  statusFilter: "approved",
-                });
-                pageRes.items.forEach((c) => merged.set(c.id, c));
-                cursor = pageRes.lastCursor;
-                hasMore = pageRes.hasMore;
-                if (!hasMore || !cursor) break;
+              pageRes.items.forEach((c) => merged.set(c.id, c));
+              if (uid) {
+                const ownItems = await fetchOwnCompanies(uid);
+                ownItems.forEach((c) => merged.set(c.id, c));
               }
-              const ownItems = uid ? await fetchOwnCompanies(uid) : [];
-              ownItems.forEach((c) => merged.set(c.id, c));
               return {
                 items: Array.from(merged.values()),
-                lastCursor: cursor,
-                hasMore,
+                lastCursor: pageRes.lastCursor,
+                hasMore: pageRes.hasMore,
+              };
+            })
+            .catch(async () => {
+              const items = await fetchAllCompanies({
+                includeOwnPending: uid,
+                isAdmin: false,
+              });
+              return {
+                items,
+                lastCursor: null as QueryDocumentSnapshot<DocumentData> | null,
+                hasMore: false,
               };
             });
 
-      const [compPage, revs, replies, sals, ints, dirRecs] = await Promise.all([
+      const salariesPromise = isAdmin
+        ? fetchAllSalaries({ ownUid: uid, isAdmin: true }).then((items) => ({
+            items,
+            lastCursor: null as QueryDocumentSnapshot<DocumentData> | null,
+            hasMore: false,
+          }))
+        : fetchSalariesPage({ pageSize: 50, statusFilter: "approved" })
+            .then(async (pageRes) => {
+              if (!uid) return pageRes;
+              const ownItems = await fetchAllSalaries({ ownUid: uid, isAdmin: false }).catch(
+                () => [] as SalaryReport[]
+              );
+              const merged = new Map<string, SalaryReport>();
+              pageRes.items.forEach((s) => merged.set(s.id, s));
+              ownItems.filter((s) => s.authorUid === uid).forEach((s) => merged.set(s.id, s));
+              return {
+                items: Array.from(merged.values()),
+                lastCursor: pageRes.lastCursor,
+                hasMore: pageRes.hasMore,
+              };
+            })
+            .catch(async () => ({
+              items: await fetchAllSalaries({ ownUid: uid, isAdmin: false }),
+              lastCursor: null as QueryDocumentSnapshot<DocumentData> | null,
+              hasMore: false,
+            }));
+
+      const interviewsPromise = isAdmin
+        ? fetchAllInterviews({ ownUid: uid, isAdmin: true }).then((items) => ({
+            items,
+            lastCursor: null as QueryDocumentSnapshot<DocumentData> | null,
+            hasMore: false,
+          }))
+        : fetchInterviewsPage({ pageSize: 50, statusFilter: "approved" })
+            .then(async (pageRes) => {
+              if (!uid) return pageRes;
+              const ownItems = await fetchAllInterviews({ ownUid: uid, isAdmin: false }).catch(
+                () => [] as InterviewReport[]
+              );
+              const merged = new Map<string, InterviewReport>();
+              pageRes.items.forEach((i) => merged.set(i.id, i));
+              ownItems.filter((i) => i.authorUid === uid).forEach((i) => merged.set(i.id, i));
+              return {
+                items: Array.from(merged.values()),
+                lastCursor: pageRes.lastCursor,
+                hasMore: pageRes.hasMore,
+              };
+            })
+            .catch(async () => ({
+              items: await fetchAllInterviews({ ownUid: uid, isAdmin: false }),
+              lastCursor: null as QueryDocumentSnapshot<DocumentData> | null,
+              hasMore: false,
+            }));
+
+      const [compPage, revs, replies, salPage, intPage, dirRecs] = await Promise.all([
         companiesPromise,
         fetchAllReviews({ ownUid: uid, isAdmin }),
         fetchAllReviewReplies({ ownUid: uid, isAdmin }).catch(() => [] as ReviewReply[]),
-        fetchAllSalaries({ ownUid: uid, isAdmin }),
-        fetchAllInterviews({ ownUid: uid, isAdmin }),
+        salariesPromise,
+        interviewsPromise,
         fetchNationalDirectoryRecords({ isAdmin }).catch(
           () => ({}) as Partial<NationalDirectoryDataset>
         ),
@@ -335,8 +455,12 @@ const MainContent: React.FC = () => {
       setHasMoreCompanies(compPage.hasMore);
       setReviews(revs);
       setReviewReplies(replies);
-      setSalaries(sals);
-      setInterviews(ints);
+      setSalaries(salPage.items);
+      setSalariesCursor(salPage.lastCursor);
+      setHasMoreSalaries(salPage.hasMore);
+      setInterviews(intPage.items);
+      setInterviewsCursor(intPage.lastCursor);
+      setHasMoreInterviews(intPage.hasMore);
       setDirectoryOverrides(dirRecs);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -373,6 +497,54 @@ const MainContent: React.FC = () => {
       setIsLoadingMoreCompanies(false);
     }
   }, [hasMoreCompanies, companiesCursor, isLoadingMoreCompanies]);
+
+  const handleLoadMoreSalaries = useCallback(async () => {
+    if (!hasMoreSalaries || !salariesCursor || isLoadingMoreSalaries) return;
+    setIsLoadingMoreSalaries(true);
+    try {
+      const nextPage = await fetchSalariesPage({
+        pageSize: 30,
+        cursor: salariesCursor,
+        statusFilter: "approved",
+      });
+      setSalaries((prev) => {
+        const merged = new Map<string, SalaryReport>();
+        prev.forEach((s) => merged.set(s.id, s));
+        nextPage.items.forEach((s) => merged.set(s.id, s));
+        return Array.from(merged.values());
+      });
+      setSalariesCursor(nextPage.lastCursor);
+      setHasMoreSalaries(nextPage.hasMore);
+    } catch (err) {
+      console.error("Erro ao carregar página adicional de salários:", err);
+    } finally {
+      setIsLoadingMoreSalaries(false);
+    }
+  }, [hasMoreSalaries, salariesCursor, isLoadingMoreSalaries]);
+
+  const handleLoadMoreInterviews = useCallback(async () => {
+    if (!hasMoreInterviews || !interviewsCursor || isLoadingMoreInterviews) return;
+    setIsLoadingMoreInterviews(true);
+    try {
+      const nextPage = await fetchInterviewsPage({
+        pageSize: 30,
+        cursor: interviewsCursor,
+        statusFilter: "approved",
+      });
+      setInterviews((prev) => {
+        const merged = new Map<string, InterviewReport>();
+        prev.forEach((i) => merged.set(i.id, i));
+        nextPage.items.forEach((i) => merged.set(i.id, i));
+        return Array.from(merged.values());
+      });
+      setInterviewsCursor(nextPage.lastCursor);
+      setHasMoreInterviews(nextPage.hasMore);
+    } catch (err) {
+      console.error("Erro ao carregar página adicional de entrevistas:", err);
+    } finally {
+      setIsLoadingMoreInterviews(false);
+    }
+  }, [hasMoreInterviews, interviewsCursor, isLoadingMoreInterviews]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -757,6 +929,9 @@ const MainContent: React.FC = () => {
                 <SalariesPage
                   companies={allCatalogCompanies}
                   salaries={mergedSalaries}
+                  hasMoreSalaries={hasMoreSalaries}
+                  isLoadingMoreSalaries={isLoadingMoreSalaries}
+                  onLoadMoreSalaries={handleLoadMoreSalaries}
                   onSelectCompany={handleSelectCompany}
                   onOpenNewSalaryModal={(cId) => handleOpenNewReview(cId, "salary")}
                   onRefreshData={refreshData}
@@ -776,6 +951,9 @@ const MainContent: React.FC = () => {
                 <InterviewsPage
                   companies={allCatalogCompanies}
                   interviews={mergedInterviews}
+                  hasMoreInterviews={hasMoreInterviews}
+                  isLoadingMoreInterviews={isLoadingMoreInterviews}
+                  onLoadMoreInterviews={handleLoadMoreInterviews}
                   onSelectCompany={handleSelectCompany}
                   onOpenNewInterviewModal={(cId) => handleOpenNewReview(cId, "interview")}
                   onRefreshData={refreshData}

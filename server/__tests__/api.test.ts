@@ -278,4 +278,87 @@ describe("Express API endpoints & security gates", () => {
       expect(r.status, `${p} must return 404`).toBe(404);
     }
   });
+
+  it("requires auth on GET /api/admin/audit-logs and enforces 403/verified guards in auth middleware", async () => {
+    const res = await fetch(`${baseUrl}/api/admin/audit-logs`);
+    expect(res.status).toBe(401);
+
+    const { requireAdmin, requireVerifiedActiveUser } = await import(
+      "../middleware/auth"
+    );
+
+    // Non-admin collaborator blocked with 403
+    let statusCode = 0;
+    let payload: any = null;
+    const mockRes = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json(body: any) {
+        payload = body;
+        return this;
+      },
+    } as any;
+    let nextCalled = false;
+
+    requireAdmin(
+      { user: { uid: "u-1", email: "worker@example.com", email_verified: true } } as any,
+      mockRes,
+      () => {
+        nextCalled = true;
+      }
+    );
+    expect(nextCalled).toBe(false);
+    expect(statusCode).toBe(403);
+    expect(payload?.code).toBe("FORBIDDEN_ADMIN_ONLY");
+
+    // Unverified user blocked with 403 before accessing verified write operations
+    statusCode = 0;
+    payload = null;
+    nextCalled = false;
+    await requireVerifiedActiveUser(
+      { user: { uid: "u-2", email: "worker@example.com", email_verified: false } } as any,
+      mockRes,
+      () => {
+        nextCalled = true;
+      }
+    );
+    expect(nextCalled).toBe(false);
+    expect(statusCode).toBe(403);
+    expect(payload?.code).toBe("EMAIL_NOT_VERIFIED");
+  });
+
+  it("mapFirestoreReviewDoc preserves isSimulated, excludedFromMetrics, establishmentId, unratedPillars, and extendedRatings", async () => {
+    const { mapFirestoreReviewDoc, inFlightRecalculations } = await import(
+      "../reviewUtils"
+    );
+
+    const mapped = mapFirestoreReviewDoc("rev-x", {
+      companyId: "comp-1",
+      companyName: "Empresa X",
+      establishmentId: "est-99",
+      establishmentName: "Filial Norte",
+      authorUid: "u-1",
+      generalRating: 5,
+      isSimulated: true,
+      excludedFromMetrics: true,
+      unratedPillars: ["lideranca"],
+      extendedRatings: { estabilidade: 4 },
+      status: "approved",
+      createdAt: "2026-01-10T00:00:00.000Z",
+    });
+
+    expect(mapped.isSimulated).toBe(true);
+    expect(mapped.excludedFromMetrics).toBe(true);
+    expect(mapped.establishmentId).toBe("est-99");
+    expect(mapped.establishmentName).toBe("Filial Norte");
+    expect(mapped.unratedPillars).toEqual(["lideranca"]);
+    expect(mapped.extendedRatings).toEqual({ estabilidade: 4 });
+
+    inFlightRecalculations.add("comp-lock-test");
+    expect(inFlightRecalculations.has("comp-lock-test")).toBe(true);
+    inFlightRecalculations.delete("comp-lock-test");
+  });
 });
+

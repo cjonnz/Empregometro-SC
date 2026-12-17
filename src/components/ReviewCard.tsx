@@ -264,6 +264,9 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
         return;
       }
 
+      const isAdminUser = currentUser.role === "admin";
+      const nextReplyStatus = isAdminUser ? "approved" : "pending";
+
       const created = await createReviewReplyInFirestore({
         reviewId: review.id,
         companyId: review.companyId,
@@ -272,14 +275,21 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
         ...(replyRole.trim() ? { userRole: replyRole.trim() } : {}),
         ...(replyStatus ? { employeeStatus: replyStatus } : {}),
         content: trimmed,
-        status: "approved",
+        status: nextReplyStatus,
       });
 
       setLocalReplies((prev) => [...prev, created]);
       if (onReplyAdded) onReplyAdded(created);
       setReplyText("");
       setReplyError("");
-      showToast("Resposta publicada na discussão desta avaliação.", "success");
+      showToast(
+        nextReplyStatus === "approved"
+          ? "Resposta publicada na discussão desta avaliação."
+          : modPayload?.pendingManualReview
+          ? "Resposta registrada em fila de moderação manual (fail-closed) e visível apenas para você até revisão."
+          : "Resposta enviada para análise da moderação antes da exibição pública.",
+        "success"
+      );
     } catch (err: any) {
       if (err?.message === "NOT_SYNCED_YET") {
         setReplyError("Este relato de catálogo ainda aguarda sincronização na nuvem para receber respostas.");

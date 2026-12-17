@@ -13,8 +13,31 @@ import firebaseConfig from "../firebase-applet-config.json";
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = "jonjoaoneves@gmail.com";
 
+export type UserRole = "admin" | "collaborator";
+export type AccountStatus = "active" | "suspended" | "disabled";
+
+export interface UserAccount {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  role: UserRole;
+  status: AccountStatus;
+}
+
+export function getEffectiveAdminEmail(): string {
+  const configured = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  return configured || BOOTSTRAPPED_ADMIN_EMAIL;
+}
+
 export function getAllowedAdminEmails(): string[] {
-  return [BOOTSTRAPPED_ADMIN_EMAIL];
+  return [getEffectiveAdminEmail()];
+}
+
+export function isAuthorizedAdmin(decoded: DecodedIdToken | null | undefined): boolean {
+  if (!decoded || decoded.email_verified !== true) return false;
+  const emailLower = decoded.email?.trim().toLowerCase();
+  if (!emailLower) return false;
+  return emailLower === getEffectiveAdminEmail();
 }
 
 function getEffectiveProjectId(): string {
@@ -137,17 +160,24 @@ export function isAdminSdkIamError(err: unknown): boolean {
 export async function checkIsAdminToken(
   decoded: DecodedIdToken | null
 ): Promise<boolean> {
-  if (!decoded || !decoded.email_verified) return false;
-  const emailLower = decoded.email?.toLowerCase();
-  return emailLower === BOOTSTRAPPED_ADMIN_EMAIL;
+  return isAuthorizedAdmin(decoded);
 }
 
 export async function checkUserSuspensionStatus(uid: string): Promise<{
   isSuspended: boolean;
+  isDisabled: boolean;
+  status: AccountStatus;
   checked: boolean;
 }> {
   const db = getAdminFirestore();
-  if (!db) return { isSuspended: false, checked: false };
+  if (!db) {
+    return {
+      isSuspended: false,
+      isDisabled: false,
+      status: "active",
+      checked: false,
+    };
+  }
   try {
     const snap = await db
       .collection("users")
@@ -156,10 +186,29 @@ export async function checkUserSuspensionStatus(uid: string): Promise<{
       .doc("info")
       .get();
     if (!snap.exists) {
-      return { isSuspended: false, checked: true };
+      return {
+        isSuspended: false,
+        isDisabled: false,
+        status: "active",
+        checked: true,
+      };
     }
-    return { isSuspended: Boolean(snap.data()?.isSuspended), checked: true };
+    const data = snap.data() || {};
+    const rawStatus = String(data.status || "").trim().toLowerCase();
+    const isDisabled = rawStatus === "disabled";
+    const isSuspended = Boolean(data.isSuspended) || rawStatus === "suspended";
+    const status: AccountStatus = isDisabled
+      ? "disabled"
+      : isSuspended
+      ? "suspended"
+      : "active";
+    return { isSuspended, isDisabled, status, checked: true };
   } catch {
-    return { isSuspended: false, checked: false };
+    return {
+      isSuspended: false,
+      isDisabled: false,
+      status: "active",
+      checked: false,
+    };
   }
 }

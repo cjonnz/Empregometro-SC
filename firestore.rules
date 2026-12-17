@@ -44,10 +44,14 @@ service cloud.firestore {
       return isVerified() && request.auth.token.email == 'jonjoaoneves@gmail.com';
     }
 
-    // Enforces account suspension strictly on write operations (never inside allow list)
+    // Enforces account suspension/disablement strictly on write operations (never inside allow list)
     function isNotSuspended() {
       return !exists(/databases/$(database)/documents/users/$(request.auth.uid)/private/info) ||
-             get(/databases/$(database)/documents/users/$(request.auth.uid)/private/info).data.isSuspended != true;
+             (
+               get(/databases/$(database)/documents/users/$(request.auth.uid)/private/info).data.isSuspended != true &&
+               (!('status' in get(/databases/$(database)/documents/users/$(request.auth.uid)/private/info).data) ||
+                !(get(/databases/$(database)/documents/users/$(request.auth.uid)/private/info).data.status in ['suspended', 'disabled']))
+             );
     }
 
     function isValidUF(uf) {
@@ -469,6 +473,8 @@ service cloud.firestore {
     function isValidReviewFields(data) {
       return isValidId(data.companyId) &&
              data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 140 &&
+             (!('establishmentId' in data) || isValidId(data.establishmentId)) &&
+             (!('establishmentName' in data) || (data.establishmentName is string && data.establishmentName.size() >= 2 && data.establishmentName.size() <= 160)) &&
              isValidId(data.authorUid) &&
              data.userDisplayName is string && data.userDisplayName.size() >= 2 && data.userDisplayName.size() <= 60 &&
              data.userRole is string && data.userRole.size() >= 2 && data.userRole.size() <= 120 &&
@@ -532,7 +538,7 @@ service cloud.firestore {
 
     function isValidReviewCreate(data) {
       return data.keys().hasAll(['companyId', 'companyName', 'authorUid', 'userDisplayName', 'userRole', 'department', 'employeeStatus', 'contractType', 'workSchedule', 'workShift', 'workYears', 'experienceYear', 'generalRating', 'categoryRatings', 'title', 'pros', 'cons', 'helpfulCount', 'unhelpfulCount', 'reportsCount', 'status', 'createdAt']) &&
-             data.keys().hasOnly(['companyId', 'companyName', 'authorUid', 'userDisplayName', 'userPublicAvatar', 'userRole', 'department', 'employeeStatus', 'contractType', 'workSchedule', 'workShift', 'workShiftDetail', 'employmentPeriod', 'workYears', 'experienceYear', 'generalRating', 'categoryRatings', 'extendedRatings', 'unratedPillars', 'isSimulated', 'excludedFromMetrics', 'simulationNotice', 'reliabilityGrade', 'sourceLabel', 'sourceUrl', 'reportedCompensation', 'title', 'pros', 'cons', 'prosOptOut', 'consOptOut', 'freeComment', 'isVip', 'vipLabel', 'isEdited', 'editedAt', 'editHistory', 'helpfulCount', 'unhelpfulCount', 'reportsCount', 'status', 'rejectionReason', 'isSeedCatalog', 'originInterviewId', 'submissionMode', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['companyId', 'companyName', 'establishmentId', 'establishmentName', 'authorUid', 'userDisplayName', 'userPublicAvatar', 'userRole', 'department', 'employeeStatus', 'contractType', 'workSchedule', 'workShift', 'workShiftDetail', 'employmentPeriod', 'workYears', 'experienceYear', 'generalRating', 'categoryRatings', 'extendedRatings', 'unratedPillars', 'isSimulated', 'excludedFromMetrics', 'simulationNotice', 'reliabilityGrade', 'sourceLabel', 'sourceUrl', 'reportedCompensation', 'title', 'pros', 'cons', 'prosOptOut', 'consOptOut', 'freeComment', 'isVip', 'vipLabel', 'isEdited', 'editedAt', 'editHistory', 'helpfulCount', 'unhelpfulCount', 'reportsCount', 'status', 'rejectionReason', 'isSeedCatalog', 'originInterviewId', 'submissionMode', 'createdAt', 'updatedAt']) &&
              isValidWorkShift(data.workShift) &&
              data.department is string && data.department.size() >= 2 && data.department.size() <= 100 &&
              isValidReviewFields(data);
@@ -770,6 +776,7 @@ service cloud.firestore {
              (!('locationCity' in data) || (data.locationCity is string && data.locationCity.size() <= 120)) &&
              (!('locationState' in data) || data.locationState == '' || isValidUF(data.locationState)) &&
              (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 400)) &&
+             (!('status' in data) || data.status in ['active', 'suspended', 'disabled']) &&
              (!('suspensionReason' in data) || (data.suspensionReason is string && data.suspensionReason.size() <= 300)) &&
              (!('suspendedAt' in data) || (data.suspendedAt is string && data.suspendedAt.size() <= 60)) &&
              (!('suspendedBy' in data) || data.suspendedBy == '' || isValidId(data.suspendedBy)) &&
@@ -787,7 +794,7 @@ service cloud.firestore {
 
     function isValidPrivateInfoCreate(data) {
       return data.keys().hasAll(['uid', 'realName', 'internalEmail', 'isSuspended', 'lgpdConsentVersion', 'lgpdConsentDate', 'createdAt']) &&
-             data.keys().hasOnly(['uid', 'realName', 'internalEmail', 'jobTitle', 'locationCity', 'locationState', 'avatarUrl', 'isSuspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'lgpdConsentVersion', 'lgpdConsentDate', 'granularConsents', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['uid', 'realName', 'internalEmail', 'jobTitle', 'locationCity', 'locationState', 'avatarUrl', 'status', 'isSuspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'lgpdConsentVersion', 'lgpdConsentDate', 'granularConsents', 'createdAt', 'updatedAt']) &&
              isValidPrivateInfoFields(data);
     }
 
@@ -798,6 +805,18 @@ service cloud.firestore {
              data.event is string && data.event.size() >= 2 && data.event.size() <= 40 &&
              data.description is string && data.description.size() >= 3 && data.description.size() <= 400 &&
              data.severity in ['info', 'warning', 'critical'] &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidAdminAuditLogCreate(data) {
+      return data.keys().hasAll(['actorUid', 'action', 'entityType', 'entityId', 'result', 'timestamp']) &&
+             data.keys().hasOnly(['actorUid', 'action', 'entityType', 'entityId', 'result', 'metadata', 'timestamp']) &&
+             isValidId(data.actorUid) &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 64 &&
+             data.entityType is string && data.entityType.size() >= 2 && data.entityType.size() <= 48 &&
+             isValidId(data.entityId) &&
+             data.result in ['success', 'failure', 'denied'] &&
+             (!('metadata' in data) || (data.metadata is map && data.metadata.keys().size() <= 10)) &&
              data.timestamp is timestamp;
     }
 
@@ -1001,7 +1020,7 @@ service cloud.firestore {
         isValidId(replyId) &&
         isValidReviewReplyCreate(incoming()) &&
         incoming().authorUid == request.auth.uid &&
-        (isAdmin() || incoming().status in ['approved', 'pending']) &&
+        (isAdmin() || incoming().status == 'pending') &&
         incoming().createdAt == request.time &&
         isNotSuspended() &&
         exists(/databases/$(database)/documents/reviews/$(incoming().reviewId));
@@ -1228,7 +1247,7 @@ service cloud.firestore {
             isAdmin() &&
             incoming().uid == existing().uid &&
             incoming().createdAt == existing().createdAt &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['isSuspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'updatedAt']) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isSuspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'updatedAt']) &&
             incoming().updatedAt == request.time
           ) ||
           (
@@ -1381,6 +1400,17 @@ service cloud.firestore {
 
     match /admins/{userId} {
       allow read, write: if false;
+    }
+
+    match /admin_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidAdminAuditLogCreate(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().timestamp == request.time;
+      allow update, delete: if false;
     }
   }
 }

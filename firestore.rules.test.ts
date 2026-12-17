@@ -454,12 +454,17 @@ describe("Firestore Security Rules — Adversarial & LGPD Suite", () => {
     );
   });
 
-  it("36-37. secures review_replies creation against orphans/spoofing and allows owner delete", async () => {
+  it("36-37. secures review_replies fail-closed moderation (blocks direct non-admin approved), blocks orphans/spoofing, and allows owner delete", async () => {
     const usr2 = verifiedUser("usr-2");
     const usr1 = verifiedUser("usr-1");
+    const adm = adminUser();
     const unverified = unverifiedUser("usr-3");
 
-    const validReply = (authorUid: string, reviewId = "rev-1") => ({
+    const validReply = (
+      authorUid: string,
+      reviewId = "rev-1",
+      status: "pending" | "approved" = "pending"
+    ) => ({
       reviewId,
       companyId: "comp-1",
       authorUid,
@@ -467,12 +472,13 @@ describe("Firestore Security Rules — Adversarial & LGPD Suite", () => {
       userRole: "Operador",
       employeeStatus: "current",
       content: "Concordo com o ponto sobre a liderança do segundo turno.",
-      status: "approved",
+      status,
       createdAt: serverTimestamp(),
     });
 
-    // Unverified user and orphan reply fail
+    // Unverified user, direct approved by worker, orphan reply, and spoofed author fail
     await assertFails(setDoc(doc(unverified, "review_replies", "rpl-unv"), validReply("usr-3")));
+    await assertFails(setDoc(doc(usr2, "review_replies", "rpl-direct-approved"), validReply("usr-2", "rev-1", "approved")));
     await assertFails(setDoc(doc(usr2, "review_replies", "rpl-orphan"), validReply("usr-2", "rev-inexistente")));
     await assertFails(setDoc(doc(usr2, "review_replies", "rpl-spoof"), validReply("usr-1")));
 
@@ -481,8 +487,9 @@ describe("Firestore Security Rules — Adversarial & LGPD Suite", () => {
       setDoc(doc(verifiedUser("usr-suspended"), "review_replies", "rpl-susp"), validReply("usr-suspended"))
     );
 
-    // Valid reply succeeds, cross-user delete fails, owner delete succeeds
-    await assertSucceeds(setDoc(doc(usr2, "review_replies", "rpl-ok"), validReply("usr-2")));
+    // Valid pending reply by worker succeeds, admin approval succeeds, cross-user delete fails, owner delete succeeds
+    await assertSucceeds(setDoc(doc(usr2, "review_replies", "rpl-ok"), validReply("usr-2", "rev-1", "pending")));
+    await assertSucceeds(updateDoc(doc(adm, "review_replies", "rpl-ok"), { status: "approved", updatedAt: serverTimestamp() }));
     await assertFails(deleteDoc(doc(usr1, "review_replies", "rpl-ok")));
     await assertSucceeds(deleteDoc(doc(usr2, "review_replies", "rpl-ok")));
   });
@@ -778,6 +785,44 @@ describe("Firestore Security Rules — Adversarial & LGPD Suite", () => {
         createdBy: "admin-boot",
         createdAt: serverTimestamp(),
       })
+    );
+  });
+
+  it("47-48. protects admin_audit_logs as admin-only append-only and blocks writes by disabled accounts", async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const usr2 = verifiedUser("usr-2");
+    const adm = adminUser();
+
+    const validLog = {
+      actorUid: "admin-boot",
+      action: "REVIEW_APPROVED",
+      entityType: "review",
+      entityId: "rev-1",
+      result: "success",
+      metadata: { previousStatus: "pending" },
+      timestamp: serverTimestamp(),
+    };
+
+    // Standard user & anonymous denied
+    await assertFails(setDoc(doc(usr2, "admin_audit_logs", "log-u2"), { ...validLog, actorUid: "usr-2" }));
+    await assertFails(getDocs(collection(usr2, "admin_audit_logs")));
+    await assertFails(getDoc(doc(anonDb, "admin_audit_logs", "log-1")));
+
+    // Admin create & read succeed; update & delete strictly fail (immutable)
+    await assertSucceeds(setDoc(doc(adm, "admin_audit_logs", "log-1"), validLog));
+    await assertSucceeds(getDocs(collection(adm, "admin_audit_logs")));
+    await assertFails(updateDoc(doc(adm, "admin_audit_logs", "log-1"), { result: "failure" }));
+    await assertFails(deleteDoc(doc(adm, "admin_audit_logs", "log-1")));
+
+    // Disabled user status also blocks writes
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users", "usr-disabled", "private", "info"), {
+        ...validPrivateInfo("usr-disabled", false),
+        status: "disabled",
+      });
+    });
+    await assertFails(
+      setDoc(doc(verifiedUser("usr-disabled"), "reviews", "rev-dis"), validReviewPayload("usr-disabled"))
     );
   });
 });

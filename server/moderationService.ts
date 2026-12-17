@@ -54,8 +54,13 @@ export interface DigestOutcome {
 }
 
 export function sanitizePromptText(value: unknown, maxLen: number): string {
-  return String(value ?? "")
-    .replace(/[\u0000-\u001F\u007F]/g, " ")
+  const withoutControls = Array.from(String(value ?? ""))
+    .map((ch) => {
+      const code = ch.charCodeAt(0);
+      return code < 32 || code === 127 ? " " : ch;
+    })
+    .join("");
+  return withoutControls
     .replace(/<\/?[a-zA-Z0-9_-]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim()

@@ -537,7 +537,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
   const ufCityRecords = useMemo(() => {
     if (!selectedUf) return [];
     return ufGeoCacheRef.current.get(selectedUf)?.records || [];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedUf, geoCacheRevision]);
 
   const cityRevealZoomThreshold = minBrazilZoom + CITY_ZOOM_DELTA;
@@ -605,7 +604,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
     }
 
     return { type: "FeatureCollection", features };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     selectedUf,
     visibleZoomUfs,
@@ -1607,7 +1605,6 @@ export const BrazilMapExplorer: React.FC<BrazilMapExplorerProps> = ({
       if (map) map.remove();
       mapRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Keep GeoJSON sources synced with live data

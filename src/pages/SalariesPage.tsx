@@ -20,13 +20,20 @@ import { SearchableCompanySelect } from "../components/SearchableCompanySelect";
 import { useAuth } from "../context/AuthContext";
 import { useUserVotes } from "../hooks/useUserVotes";
 import { incrementSalaryHelpful } from "../lib/firebase";
-import { calculateCLTvsPJ2026 } from "../lib/salaryCalculator";
+import {
+  estimateCompensation2026,
+  PJ_TAX_REGIMES,
+  type TaxRegimeType,
+} from "../lib/salaryCalculator";
 import { BRAZIL_STATES, CONTRACT_TYPES } from "../data/brazilLocations";
 import { safeExternalUrl } from "../lib/companyMetrics";
 
 interface SalariesPageProps {
   companies: Company[];
   salaries: SalaryReport[];
+  hasMoreSalaries?: boolean;
+  isLoadingMoreSalaries?: boolean;
+  onLoadMoreSalaries?: () => void;
   onSelectCompany: (companyId: string) => void;
   onOpenNewSalaryModal: (companyId?: string) => void;
   onRefreshData: () => void;
@@ -44,6 +51,9 @@ function computeMedian(values: number[]): number {
 export const SalariesPage: React.FC<SalariesPageProps> = ({
   companies,
   salaries,
+  hasMoreSalaries = false,
+  isLoadingMoreSalaries = false,
+  onLoadMoreSalaries,
   onSelectCompany,
   onOpenNewSalaryModal,
   onRefreshData,
@@ -64,23 +74,40 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
 
   // Calculator State (2026 official model)
   const [calcGross, setCalcGross] = useState<number>(7500);
+  const [calcOvertimeMonthly, setCalcOvertimeMonthly] = useState<number>(0);
+  const [calcNightShiftMonthly, setCalcNightShiftMonthly] = useState<number>(0);
+  const [calcAdditionalsMonthly, setCalcAdditionalsMonthly] = useState<number>(0);
+  const [calcYearlyBonus, setCalcYearlyBonus] = useState<number>(0);
   const [calcDependents, setCalcDependents] = useState<number>(0);
   const [calcOtherDiscounts, setCalcOtherDiscounts] = useState<number>(0);
   const [calcMealAllowance, setCalcMealAllowance] = useState<number>(1200);
   const [calcHealthPlan, setCalcHealthPlan] = useState<number>(600);
+  const [taxRegime, setTaxRegime] = useState<TaxRegimeType>("simples_anexo_iii");
   const [pjTaxRate, setPjTaxRate] = useState<number>(6);
   const [pjAccountingCost, setPjAccountingCost] = useState<number>(350);
   const [includeFgts, setIncludeFgts] = useState<boolean>(true);
   const [includePjInss, setIncludePjInss] = useState<boolean>(true);
 
+  const handleRegimeChange = (nextRegime: TaxRegimeType) => {
+    setTaxRegime(nextRegime);
+    if (nextRegime !== "custom") {
+      setPjTaxRate(PJ_TAX_REGIMES[nextRegime].defaultTaxRatePercent);
+    }
+  };
+
   const simulation = useMemo(
     () =>
-      calculateCLTvsPJ2026({
+      estimateCompensation2026({
         grossSalary: calcGross,
+        overtimeMonthly: calcOvertimeMonthly,
+        nightShiftMonthly: calcNightShiftMonthly,
+        additionalsMonthly: calcAdditionalsMonthly,
+        yearlyBonus: calcYearlyBonus,
         dependents: calcDependents,
         otherDiscounts: calcOtherDiscounts,
         mealAllowance: calcMealAllowance,
         healthPlanValue: calcHealthPlan,
+        taxRegime,
         pjTaxRatePercent: pjTaxRate,
         pjAccountingMonthlyCost: pjAccountingCost,
         includeFgtsInCltValue: includeFgts,
@@ -88,10 +115,15 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
       }),
     [
       calcGross,
+      calcOvertimeMonthly,
+      calcNightShiftMonthly,
+      calcAdditionalsMonthly,
+      calcYearlyBonus,
       calcDependents,
       calcOtherDiscounts,
       calcMealAllowance,
       calcHealthPlan,
+      taxRegime,
       pjTaxRate,
       pjAccountingCost,
       includeFgts,
@@ -654,16 +686,29 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
                 ))}
               </div>
 
-              {visibleCount < filteredSalaries.length && (
-                <div className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((prev) => prev + 12)}
-                    className="px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <span>Mostrar mais salários ({filteredSalaries.length - visibleCount} restantes)</span>
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
+              {(visibleCount < filteredSalaries.length || (hasMoreSalaries && onLoadMoreSalaries)) && (
+                <div className="flex flex-wrap justify-center gap-3">
+                  {visibleCount < filteredSalaries.length && (
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount((prev) => prev + 12)}
+                      className="px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <span>Mostrar mais salários ({filteredSalaries.length - visibleCount} restantes)</span>
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  )}
+                  {visibleCount >= filteredSalaries.length && hasMoreSalaries && onLoadMoreSalaries && (
+                    <button
+                      type="button"
+                      disabled={isLoadingMoreSalaries}
+                      onClick={onLoadMoreSalaries}
+                      className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      <span>{isLoadingMoreSalaries ? "Carregando salários..." : "Carregar mais salários do banco"}</span>
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -865,14 +910,86 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Horas Extras (R$/mês)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={calcOvertimeMonthly}
+                      onChange={(e) => setCalcOvertimeMonthly(Math.max(0, Number(e.target.value)))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Adicional Noturno (R$/mês)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={calcNightShiftMonthly}
+                      onChange={(e) => setCalcNightShiftMonthly(Math.max(0, Number(e.target.value)))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Insalubridade / Adicionais (R$)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={calcAdditionalsMonthly}
+                      onChange={(e) => setCalcAdditionalsMonthly(Math.max(0, Number(e.target.value)))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      PLR / Bônus Anual (R$/ano)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="500"
+                      value={calcYearlyBonus}
+                      onChange={(e) => setCalcYearlyBonus(Math.max(0, Number(e.target.value)))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold text-sm tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
                   Parâmetros Pessoa Jurídica (PJ)
                 </span>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Regime Tributário PJ
+                  </label>
+                  <select
+                    aria-label="Selecionar regime tributário PJ"
+                    value={taxRegime}
+                    onChange={(e) => handleRegimeChange(e.target.value as TaxRegimeType)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold text-xs cursor-pointer"
+                  >
+                    {(Object.values(PJ_TAX_REGIMES)).map((reg) => (
+                      <option key={reg.id} value={reg.id}>
+                        {reg.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Alíquota Simples/Nota (%)
+                      Alíquota Efetiva (%)
                     </label>
                     <input
                       type="number"
@@ -880,7 +997,10 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
                       max="35"
                       step="0.5"
                       value={pjTaxRate}
-                      onChange={(e) => setPjTaxRate(Math.max(0, Math.min(35, Number(e.target.value))))}
+                      onChange={(e) => {
+                        setTaxRegime("custom");
+                        setPjTaxRate(Math.max(0, Math.min(35, Number(e.target.value))));
+                      }}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-sm tabular-nums"
                     />
                   </div>
@@ -943,6 +1063,16 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
                 </div>
 
                 <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300 border-t border-blue-200 dark:border-blue-800 pt-3 font-medium">
+                  {(simulation.clt.overtimePay > 0 ||
+                    simulation.clt.nightShiftPay > 0 ||
+                    simulation.clt.additionalsMonthly > 0) && (
+                    <div className="flex justify-between text-blue-900 dark:text-blue-200 text-xs font-semibold">
+                      <span>Base + Adicionais tributáveis:</span>
+                      <span className="tabular-nums">
+                        R$ {formatBRL(simulation.clt.grossTaxableMonthly)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span>INSS 2026 (Progressivo):</span>
                     <span className="font-bold text-rose-700 dark:text-rose-400 tabular-nums">
@@ -971,6 +1101,14 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
                     <div className="flex justify-between text-emerald-800 dark:text-emerald-300 font-semibold">
                       <span>+ Plano de Saúde:</span>
                       <span className="tabular-nums">+ R$ {formatBRL(calcHealthPlan)}</span>
+                    </div>
+                  )}
+                  {simulation.clt.monthlyYearlyBonusProRated > 0 && (
+                    <div className="flex justify-between text-indigo-800 dark:text-indigo-300 font-semibold">
+                      <span>+ Rateio PLR/Bônus (1/12):</span>
+                      <span className="tabular-nums">
+                        + R$ {formatBRL(simulation.clt.monthlyYearlyBonusProRated)}
+                      </span>
                     </div>
                   )}
                   <div className="flex justify-between text-slate-700 dark:text-slate-300">
@@ -1017,7 +1155,7 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
 
                 <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300 border-t border-emerald-200 dark:border-emerald-800 pt-3 font-medium">
                   <div className="flex justify-between">
-                    <span>Impostos PJ ({simulation.pj.taxRatePercent}%):</span>
+                    <span>Impostos PJ ({simulation.pj.effectiveTaxRatePercent}%):</span>
                     <span className="font-bold text-rose-700 dark:text-rose-400 tabular-nums">
                       - R$ {formatBRL(simulation.pj.estimatedTaxesAmount)}
                     </span>
@@ -1043,11 +1181,28 @@ export const SalariesPage: React.FC<SalariesPageProps> = ({
                 </div>
               </div>
 
-              <div className="sm:col-span-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                <span>
-                  Simulação referencial baseada nas faixas oficiais de 2026 (salário mínimo R$ 1.621,00, teto do INSS R$ 8.475,55, desconto simplificado mensal R$ 607,20 e redutor da Lei nº 15.270/2025 para rendas até R$ 7.350,00).
-                </span>
+              <div className="sm:col-span-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <div className="flex items-center justify-between gap-2 font-bold text-slate-800 dark:text-slate-100">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                    Premissas e Vigência ({simulation.calculationDate})
+                  </span>
+                  <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                    {simulation.rulesVersion}
+                  </span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1">
+                  {simulation.assumptions.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+                {simulation.warnings.length > 0 && (
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1 text-amber-800 dark:text-amber-300 font-semibold">
+                    {simulation.warnings.map((warn, idx) => (
+                      <p key={idx}>Atenção tributária: {warn}</p>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

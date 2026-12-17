@@ -45,6 +45,8 @@ import {
   normalizeLocationName,
   getCompanyDisplayScore,
   getResearchedSalarySpan,
+  getEligibleReviews,
+  evaluateSampleSufficiency,
 } from "../lib/companyMetrics";
 import { getStateMeta } from "../data/brazilLocations";
 import { useAuth } from "../context/AuthContext";
@@ -206,27 +208,41 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
   >("helpful");
 
   const [reviewOriginFilter, setReviewOriginFilter] = useState<"all" | "real" | "simulated">("all");
+  const [selectedEstablishmentId, setSelectedEstablishmentId] = useState<string>("");
   const [compareCompanyId, setCompareCompanyId] = useState<string>("");
   const [logoFailed, setLogoFailed] = useState(false);
   const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
   const [visibleReviews, setVisibleReviews] = useState(8);
 
+  const selectedEstablishment = useMemo(
+    () =>
+      selectedEstablishmentId
+        ? companyEstablishments.find((e) => e.id === selectedEstablishmentId) || null
+        : null,
+    [companyEstablishments, selectedEstablishmentId]
+  );
+
   const publicReviews = useMemo(
     () =>
       reviews.filter(
         (r) =>
-          r.status === "approved" ||
-          (currentUser?.id && r.userId === currentUser.id && r.status !== "rejected")
+          (r.status === "approved" ||
+            (currentUser?.id && r.userId === currentUser.id && r.status !== "rejected")) &&
+          (!selectedEstablishmentId || r.establishmentId === selectedEstablishmentId)
       ),
-    [reviews, currentUser?.id]
+    [reviews, currentUser?.id, selectedEstablishmentId]
   );
   const realPublicReviews = useMemo(
-    () => publicReviews.filter((r) => !r.isSimulated && !r.excludedFromMetrics),
+    () => getEligibleReviews(publicReviews),
     [publicReviews]
   );
   const simulatedPublicReviews = useMemo(
     () => publicReviews.filter((r) => Boolean(r.isSimulated || r.excludedFromMetrics)),
     [publicReviews]
+  );
+  const sampleSufficiency = useMemo(
+    () => evaluateSampleSufficiency(realPublicReviews),
+    [realPublicReviews]
   );
   const publicSalaries = useMemo(
     () => salaries.filter((s) => !s.status || s.status === "approved"),
@@ -264,6 +280,7 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
     setSentimentFilter("all");
     setTextSentimentFilter(null);
     setReviewFilter("all");
+    setSelectedEstablishmentId("");
     setDepartmentFilter("");
     setShiftFilter("");
     setYearFilter("");
@@ -281,6 +298,7 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
     company.id,
     reviewFilter,
     reviewOriginFilter,
+    selectedEstablishmentId,
     sentimentFilter,
     textSentimentFilter,
     departmentFilter,
@@ -534,6 +552,7 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
   }, [
     publicReviews,
     reviewFilter,
+    reviewOriginFilter,
     starFilter,
     sentimentFilter,
     textSentimentFilter,
@@ -716,6 +735,8 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
 
   const hasActiveReviewFilter =
     reviewFilter !== "all" ||
+    reviewOriginFilter !== "all" ||
+    selectedEstablishmentId !== "" ||
     sentimentFilter !== "all" ||
     textSentimentFilter !== null ||
     departmentFilter !== "" ||
@@ -729,6 +750,8 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
 
   const resetReviewFilters = () => {
     setReviewFilter("all");
+    setReviewOriginFilter("all");
+    setSelectedEstablishmentId("");
     setSentimentFilter("all");
     setTextSentimentFilter(null);
     setDepartmentFilter("");
@@ -1046,13 +1069,13 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
                       }`
                     : "Sem avaliações"}
                 </span>
-                {publicReviews.length > 0 &&
-                  publicReviews.length < MIN_INTERNAL_REVIEWS_FOR_PRIMARY_SCORE && (
+                {realPublicReviews.length > 0 &&
+                  realPublicReviews.length < MIN_INTERNAL_REVIEWS_FOR_PRIMARY_SCORE && (
                     <>
                       <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
                       <span className="text-xs font-bold text-amber-700 dark:text-amber-400">
-                        Amostra inicial ({publicReviews.length}{" "}
-                        {publicReviews.length === 1 ? "relato" : "relatos"})
+                        Amostra inicial ({realPublicReviews.length}{" "}
+                        {realPublicReviews.length === 1 ? "relato real" : "relatos reais"})
                       </span>
                     </>
                   )}
@@ -1497,6 +1520,30 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
           )}
           {!(realPublicReviews.length === 0 && company.ratingsCount === 0) && (
           <>
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+              <span>
+                Base analítica: <strong>{sampleSufficiency.sampleCount}</strong>{" "}
+                {sampleSufficiency.sampleCount === 1 ? "relato real aprovado" : "relatos reais aprovados"}
+              </span>
+              <span>
+                Período analisado: <strong>{sampleSufficiency.periodLabel}</strong>
+              </span>
+              <span>
+                Critérios preenchidos:{" "}
+                <strong>
+                  {sampleSufficiency.activeCriteriaCount}/{sampleSufficiency.totalCriteriaCount}
+                </strong>
+              </span>
+            </div>
+            {sampleSufficiency.limitationNotice && (
+              <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-300 font-bold">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{sampleSufficiency.limitationNotice}</span>
+              </span>
+            )}
+          </div>
+
           <CompanyAnalyticsBento
             company={company}
             comparableCompanies={comparableCompanies}
@@ -1617,6 +1664,9 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
                   <p className="text-sm text-slate-600 dark:text-slate-300 tabular-nums">
                     Exibindo {filteredReviews.length} de {publicReviews.length} registros ({realPublicReviews.length} reais
                     {simulatedPublicReviews.length > 0 ? ` · ${simulatedPublicReviews.length} relatos simulados` : ""})
+                    {selectedEstablishment
+                      ? ` · Escopo exclusivo da unidade: ${selectedEstablishment.unitName} (${selectedEstablishment.city}/${selectedEstablishment.state})`
+                      : ""}
                     {reviewsWithDiscussionsCount > 0
                       ? ` · ${reviewsWithDiscussionsCount} com discussão nos comentários`
                       : ""}
@@ -1741,6 +1791,22 @@ export const CompanyDetailPage: React.FC<CompanyDetailPageProps> = ({
                     </button>
                   ))}
                 </div>
+
+                {companyEstablishments.length > 0 && (
+                  <select
+                    aria-label="Filtrar por unidade ou estabelecimento"
+                    value={selectedEstablishmentId}
+                    onChange={(e) => setSelectedEstablishmentId(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 cursor-pointer max-w-[230px]"
+                  >
+                    <option value="">Unidade: Consolidado ({companyEstablishments.length})</option>
+                    {companyEstablishments.map((est) => (
+                      <option key={est.id} value={est.id}>
+                        {est.unitName} — {est.city}/{est.state}
+                      </option>
+                    ))}
+                  </select>
+                )}
 
                 {departmentBreakdown.length > 0 && (
                   <select

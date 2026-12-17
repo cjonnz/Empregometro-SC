@@ -521,7 +521,7 @@ export const BrazilVectorSvgMap: React.FC<BrazilVectorSvgMapProps> = ({
               }
             }
 
-            let fill = isDark ? palette.darkFill : palette.fill;
+            let fill: string;
             if (mapMode === "regions") {
               if (isDark) {
                 fill = isSelected

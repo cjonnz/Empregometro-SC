@@ -261,16 +261,31 @@ export function buildCspHeader(isDev: boolean): string {
 }
 
 export function applySecurityHeaders(isDev: boolean) {
-  return (_req: Request, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const host = String(req.headers.host || "").toLowerCase();
+    const isAiStudioPreviewHost =
+      isDev ||
+      host.includes("ais-dev-") ||
+      host.includes("ais-pre-") ||
+      host.endsWith(".run.app");
+    const isApiRoute = req.path.startsWith("/api/");
+
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    if (isApiRoute || !isAiStudioPreviewHost) {
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    }
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader(
       "Permissions-Policy",
       "camera=(), microphone=(self), geolocation=(self)"
     );
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
-    res.setHeader("Content-Security-Policy", buildCspHeader(isDev));
+
+    const baseCsp = buildCspHeader(isDev);
+    const cspWithAncestors = isAiStudioPreviewHost
+      ? `${baseCsp}; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog`
+      : `${baseCsp}; frame-ancestors 'self'`;
+    res.setHeader("Content-Security-Policy", cspWithAncestors);
     next();
   };
 }

@@ -380,6 +380,8 @@
       "properties": {
         "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "establishmentId": { "type": "string", "maxLength": 128 },
+        "establishmentName": { "type": "string", "maxLength": 160 },
         "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userDisplayName": { "type": "string", "minLength": 2, "maxLength": 60 },
         "userRole": { "type": "string", "minLength": 2, "maxLength": 120 },
@@ -678,6 +680,7 @@
         "locationCity": { "type": "string", "maxLength": 120 },
         "locationState": { "type": "string", "maxLength": 2 },
         "avatarUrl": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["active", "suspended", "disabled"] },
         "isSuspended": { "type": "boolean" },
         "suspensionReason": { "type": "string", "maxLength": 300 },
         "suspendedAt": { "type": "string", "maxLength": 60 },
@@ -712,6 +715,21 @@
         "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
       },
       "required": ["email", "grantedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable administrative audit trail without PII for moderation, account suspension, and metric recalculations.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "result": { "type": "string", "enum": ["success", "failure", "denied"] },
+        "metadata": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "entityType", "entityId", "result", "timestamp"]
     }
   },
   "firestore": {
@@ -818,6 +836,10 @@
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Admin role verification documents."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable administrative audit logs."
     }
   }
 }

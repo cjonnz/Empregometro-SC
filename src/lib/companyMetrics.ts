@@ -158,6 +158,31 @@ export function getRealReviewsOnly(reviews: Review[]): Review[] {
   return reviews.filter((r) => !r.isSimulated && !r.excludedFromMetrics);
 }
 
+/**
+ * Retorna exclusivamente avaliações reais explicitamente aprovadas para cálculo de métricas.
+ * Exclui avaliações pendentes, rejeitadas, simuladas ou marcadas como excludedFromMetrics.
+ */
+export function getEligibleReviews(reviews: Review[]): Review[] {
+  return reviews.filter(
+    (r) =>
+      r.status === "approved" &&
+      !r.isSimulated &&
+      !r.excludedFromMetrics
+  );
+}
+
+/**
+ * Calcula média aritmética retornando null quando não há amostras numéricas válidas [0, 5]
+ * para jamais confundir ausência de dados com nota 0.
+ */
+export function calculateAverage(values: number[]): number | null {
+  const valid = values.filter(
+    (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 5
+  );
+  if (valid.length === 0) return null;
+  return Number((valid.reduce((sum, v) => sum + v, 0) / valid.length).toFixed(1));
+}
+
 export function slugifyCompanyName(name: string): string {
   return (
     name
@@ -202,7 +227,7 @@ export interface ComputedCompanyMetrics {
  * Relatos simulados (isSimulated / excludedFromMetrics) jamais entram nos cálculos.
  */
 export function computeCompanyMetrics(approvedReviews: Review[]): ComputedCompanyMetrics {
-  const realReviews = getRealReviewsOnly(approvedReviews);
+  const realReviews = getEligibleReviews(approvedReviews);
 
   if (realReviews.length === 0) {
     return {
@@ -223,19 +248,18 @@ export function computeCompanyMetrics(approvedReviews: Review[]): ComputedCompan
   }
 
   const avg = (fn: (r: Review) => number) =>
-    Number((realReviews.reduce((acc, r) => acc + fn(r), 0) / realReviews.length).toFixed(1));
+    calculateAverage(realReviews.map(fn)) ?? 0;
 
   const avgPillar = (key: keyof Review["categoryRatings"]) => {
-    const rated = realReviews.filter(
-      (r) =>
-        !r.unratedPillars?.includes(key) &&
-        typeof r.categoryRatings?.[key] === "number" &&
-        Number.isFinite(r.categoryRatings[key])
-    );
-    if (rated.length === 0) return 0;
-    return Number(
-      (rated.reduce((acc, r) => acc + (r.categoryRatings?.[key] ?? 0), 0) / rated.length).toFixed(1)
-    );
+    const values = realReviews
+      .filter(
+        (r) =>
+          !r.unratedPillars?.includes(key) &&
+          typeof r.categoryRatings?.[key] === "number" &&
+          Number.isFinite(r.categoryRatings[key])
+      )
+      .map((r) => r.categoryRatings[key] as number);
+    return calculateAverage(values) ?? 0;
   };
 
   const overallRating = avg((r) => r.generalRating);
@@ -307,9 +331,7 @@ export interface CriterionAverageResult {
 export function computeExtendedCriteriaAverages(
   reviews: Review[]
 ): CriterionAverageResult[] {
-  const realReviews = getRealReviewsOnly(reviews).filter(
-    (r) => !r.status || r.status === "approved"
-  );
+  const realReviews = getEligibleReviews(reviews);
 
   return STANDARD_13_CRITERIA.map((criterion) => {
     const values: number[] = [];
@@ -322,10 +344,7 @@ export function computeExtendedCriteriaAverages(
         values.push(raw);
       }
     }
-    const average =
-      values.length > 0
-        ? Number((values.reduce((sum, v) => sum + v, 0) / values.length).toFixed(1))
-        : null;
+    const average = calculateAverage(values);
     return {
       key: criterion.key,
       label: criterion.label,
@@ -357,19 +376,11 @@ export function compareCompanyTwoYears(
   yearA: number,
   yearB: number
 ): TwoYearComparisonResult {
-  const realApproved = getRealReviewsOnly(reviews).filter(
-    (r) => !r.status || r.status === "approved"
-  );
+  const realApproved = getEligibleReviews(reviews);
   const forA = realApproved.filter((r) => Number(r.experienceYear) === yearA);
   const forB = realApproved.filter((r) => Number(r.experienceYear) === yearB);
-  const avgA =
-    forA.length > 0
-      ? Number((forA.reduce((s, r) => s + r.generalRating, 0) / forA.length).toFixed(1))
-      : null;
-  const avgB =
-    forB.length > 0
-      ? Number((forB.reduce((s, r) => s + r.generalRating, 0) / forB.length).toFixed(1))
-      : null;
+  const avgA = calculateAverage(forA.map((r) => r.generalRating));
+  const avgB = calculateAverage(forB.map((r) => r.generalRating));
   const insufficientData = avgA === null || avgB === null;
   const delta =
     !insufficientData && avgA !== null && avgB !== null
@@ -385,6 +396,61 @@ export function compareCompanyTwoYears(
     avgB,
     delta,
     insufficientData,
+  };
+}
+
+export interface SampleSufficiencySummary {
+  sampleCount: number;
+  minRequired: number;
+  isMinimalSample: boolean;
+  periodLabel: string;
+  activeCriteriaCount: number;
+  totalCriteriaCount: number;
+  limitationNotice: string | null;
+}
+
+/**
+ * Avalia suficiência estatística e metadados de amostra das avaliações reais aprovadas.
+ */
+export function evaluateSampleSufficiency(
+  reviews: Review[],
+  criteriaAverages?: CriterionAverageResult[]
+): SampleSufficiencySummary {
+  const eligible = getEligibleReviews(reviews);
+  const sampleCount = eligible.length;
+  const minRequired = MIN_INTERNAL_REVIEWS_FOR_PRIMARY_SCORE;
+  const isMinimalSample = sampleCount < minRequired;
+
+  const years = eligible
+    .map((r) => Number(r.experienceYear) || new Date(r.createdAt).getFullYear())
+    .filter((y) => Number.isFinite(y) && y >= 2000 && y <= 2100);
+
+  let periodLabel = "Sem período registrado";
+  if (years.length > 0) {
+    const minY = Math.min(...years);
+    const maxY = Math.max(...years);
+    periodLabel = minY === maxY ? String(minY) : `${minY}–${maxY}`;
+  }
+
+  const resolvedCriteria = criteriaAverages ?? computeExtendedCriteriaAverages(eligible);
+  const activeCriteriaCount = resolvedCriteria.filter((c) => c.sampleCount > 0 && c.average !== null).length;
+
+  let limitationNotice: string | null = null;
+  if (sampleCount === 0) {
+    limitationNotice =
+      "Sem avaliações reais aprovadas suficientes para calcular uma média interna confiável.";
+  } else if (isMinimalSample) {
+    limitationNotice = `Amostra inicial reduzida (${sampleCount} de ${minRequired} relatos mínimos): a nota interna ainda não possui representatividade estatística consolidada.`;
+  }
+
+  return {
+    sampleCount,
+    minRequired,
+    isMinimalSample,
+    periodLabel,
+    activeCriteriaCount,
+    totalCriteriaCount: STANDARD_13_CRITERIA.length,
+    limitationNotice,
   };
 }
 

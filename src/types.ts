@@ -342,6 +342,8 @@ export interface Review {
   id: string;
   companyId: string;
   companyName: string;
+  establishmentId?: string;
+  establishmentName?: string;
   userId: string;
   userRole: string;
   department: string;
@@ -442,6 +444,20 @@ export interface SecurityAuditLog {
   timestamp: string;
   severity: "info" | "warning" | "critical";
 }
+
+export interface AdminAuditLog {
+  id: string;
+  actorUid: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  timestamp: string;
+  result: "success" | "failure" | "denied";
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export type ServerUserRole = "admin" | "collaborator";
+export type ServerAccountStatus = "active" | "suspended" | "disabled";
 
 export interface User {
   id: string;

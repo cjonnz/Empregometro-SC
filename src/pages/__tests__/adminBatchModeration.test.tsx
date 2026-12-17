@@ -55,6 +55,8 @@ vi.mock("../../lib/firebase", () => ({
   fetchAdminReports: mockFetchAdminReports,
   fetchAdminUsers: mockFetchAdminUsers,
   fetchAdminRoles: mockFetchAdminRoles,
+  fetchAdminAuditLogs: vi.fn().mockResolvedValue([]),
+  getAuthHeaders: vi.fn().mockResolvedValue({}),
   grantAdminRole: vi.fn(),
   revokeAdminRole: vi.fn(),
   adminSetUserSuspension: vi.fn(),

@@ -41,6 +41,7 @@ import {
   InterviewReport,
   Report,
   SecurityAuditLog,
+  AdminAuditLog,
   User,
   AdminUserRecord,
   AdminRoleRecord,
@@ -943,17 +944,23 @@ function mapCompanyDoc(d: QueryDocumentSnapshot<DocumentData>): Company {
   });
 }
 
+export interface PaginatedResult<T> {
+  items: T[];
+  lastCursor: QueryDocumentSnapshot<DocumentData> | null;
+  hasMore: boolean;
+}
+
 export async function fetchCompaniesPage(options?: {
   pageSize?: number;
   cursor?: QueryDocumentSnapshot<DocumentData> | null;
   statusFilter?: "approved" | "pending" | "rejected";
   stateFilter?: UFState;
+  cityIbgeIdFilter?: string;
   segmentFilter?: string;
-}): Promise<{
-  items: Company[];
-  lastCursor: QueryDocumentSnapshot<DocumentData> | null;
-  hasMore: boolean;
-}> {
+  regionScopeFilter?: string;
+  orderByField?: "createdAt" | "overallRating" | "ratingsCount" | "name";
+  orderDirection?: "asc" | "desc";
+}): Promise<PaginatedResult<Company>> {
   const pageSize = Math.min(Math.max(1, options?.pageSize ?? 24), 50);
   const constraints: any[] = [];
   if (options?.statusFilter) {
@@ -964,21 +971,31 @@ export async function fetchCompaniesPage(options?: {
   if (options?.stateFilter) {
     constraints.push(where("state", "==", options.stateFilter));
   }
+  if (options?.cityIbgeIdFilter) {
+    constraints.push(where("cityIbgeId", "==", options.cityIbgeIdFilter));
+  }
   if (options?.segmentFilter) {
     constraints.push(where("segment", "==", options.segmentFilter));
   }
-  constraints.push(orderBy("createdAt", "desc"));
+  if (options?.regionScopeFilter) {
+    constraints.push(where("regionScope", "==", options.regionScopeFilter));
+  }
+  const sortField = options?.orderByField || "createdAt";
+  const sortDir = options?.orderDirection || "desc";
+  constraints.push(orderBy(sortField, sortDir));
   if (options?.cursor) {
     constraints.push(startAfter(options.cursor));
   }
-  constraints.push(limit(pageSize));
+  constraints.push(limit(pageSize + 1));
 
   try {
     const snap = await getDocs(query(collection(db, "companies"), ...constraints));
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
     return {
-      items: snap.docs.map(mapCompanyDoc),
-      lastCursor: snap.docs[snap.docs.length - 1] ?? null,
-      hasMore: snap.docs.length === pageSize,
+      items: pageDocs.map(mapCompanyDoc),
+      lastCursor: pageDocs[pageDocs.length - 1] ?? null,
+      hasMore,
     };
   } catch (error) {
     if (isFirestoreOfflineOrMissingDb(error)) {
@@ -986,6 +1003,37 @@ export async function fetchCompaniesPage(options?: {
       return { items: [], lastCursor: null, hasMore: false };
     }
     handleFirestoreError(error, OperationType.LIST, "companies");
+  }
+}
+
+export async function fetchCompanyBySlugOrId(slugOrId: string): Promise<Company | null> {
+  const raw = String(slugOrId || "").trim();
+  if (!raw) return null;
+
+  try {
+    const directSnap = await getDoc(doc(db, "companies", raw));
+    if (directSnap.exists()) {
+      return mapCompanyDoc(directSnap as QueryDocumentSnapshot<DocumentData>);
+    }
+
+    const slugSnap = await getDocs(
+      query(
+        collection(db, "companies"),
+        where("slug", "==", raw.toLowerCase()),
+        where("status", "==", "approved"),
+        limit(1)
+      )
+    );
+    if (!slugSnap.empty) {
+      return mapCompanyDoc(slugSnap.docs[0]);
+    }
+    return null;
+  } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return null;
+    }
+    return null;
   }
 }
 
@@ -1040,6 +1088,96 @@ export async function fetchAllCompanies(options?: {
   }
 }
 
+function mapReviewDoc(d: QueryDocumentSnapshot<DocumentData>): Review {
+  const data = d.data();
+  return {
+    id: d.id,
+    companyId: data.companyId,
+    companyName: data.companyName,
+    establishmentId: data.establishmentId || undefined,
+    establishmentName: data.establishmentName || undefined,
+    userId: data.authorUid,
+    userRole: data.userRole,
+    department: data.department || "Geral",
+    employeeStatus: data.employeeStatus,
+    contractType: data.contractType || "CLT",
+    workSchedule: data.workSchedule || "5x2",
+    workShift: data.workShift || "Diurno / Comercial",
+    workYears: data.workYears,
+    experienceYear: Number(data.experienceYear ?? 2026),
+    generalRating: Number(data.generalRating ?? 4),
+    categoryRatings: data.categoryRatings,
+    title: data.title,
+    pros: data.pros,
+    cons: data.cons,
+    prosOptOut: Boolean(data.prosOptOut),
+    consOptOut: Boolean(data.consOptOut),
+    freeComment: data.freeComment || undefined,
+    isEdited: Boolean(data.isEdited),
+    editedAt: data.editedAt || undefined,
+    editHistory: Array.isArray(data.editHistory) ? data.editHistory : undefined,
+    helpfulCount: Number(data.helpfulCount ?? 0),
+    unhelpfulCount: Number(data.unhelpfulCount ?? 0),
+    reportsCount: Number(data.reportsCount ?? 0),
+    status: data.status || "pending",
+    rejectionReason: data.rejectionReason || undefined,
+    originInterviewId: data.originInterviewId || undefined,
+    submissionMode: data.submissionMode || undefined,
+    isVip: Boolean(data.isVip),
+    vipLabel: data.vipLabel || undefined,
+    workShiftDetail: data.workShiftDetail || undefined,
+    employmentPeriod: data.employmentPeriod || undefined,
+    unratedPillars: Array.isArray(data.unratedPillars) ? data.unratedPillars : undefined,
+    extendedRatings: data.extendedRatings || undefined,
+    isSimulated: Boolean(data.isSimulated),
+    excludedFromMetrics: Boolean(data.excludedFromMetrics),
+    simulationNotice: data.simulationNotice || undefined,
+    reliabilityGrade: data.reliabilityGrade || undefined,
+    sourceLabel: data.sourceLabel || undefined,
+    sourceUrl: data.sourceUrl || undefined,
+    reportedCompensation: data.reportedCompensation || undefined,
+    createdAt: toIsoDate(data.createdAt),
+    userDisplayName: data.userDisplayName || "Colaborador Anônimo",
+    userPublicAvatar: data.userPublicAvatar,
+  } as Review;
+}
+
+export async function fetchReviewsPage(options?: {
+  pageSize?: number;
+  cursor?: QueryDocumentSnapshot<DocumentData> | null;
+  companyId?: string;
+  statusFilter?: "approved" | "pending" | "rejected";
+}): Promise<PaginatedResult<Review>> {
+  const pageSize = Math.min(Math.max(1, options?.pageSize ?? 25), 100);
+  const constraints: any[] = [];
+  if (options?.companyId) {
+    constraints.push(where("companyId", "==", options.companyId));
+  }
+  constraints.push(where("status", "==", options?.statusFilter || "approved"));
+  constraints.push(orderBy("createdAt", "desc"));
+  if (options?.cursor) {
+    constraints.push(startAfter(options.cursor));
+  }
+  constraints.push(limit(pageSize + 1));
+
+  try {
+    const snap = await getDocs(query(collection(db, "reviews"), ...constraints));
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    return {
+      items: pageDocs.map(mapReviewDoc),
+      lastCursor: pageDocs[pageDocs.length - 1] ?? null,
+      hasMore,
+    };
+  } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return { items: [], lastCursor: null, hasMore: false };
+    }
+    handleFirestoreError(error, OperationType.LIST, "reviews");
+  }
+}
+
 export async function fetchAllReviews(options?: {
   ownUid?: string;
   isAdmin?: boolean;
@@ -1066,57 +1204,7 @@ export async function fetchAllReviews(options?: {
     }
 
     return docsList
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          companyId: data.companyId,
-          companyName: data.companyName,
-          userId: data.authorUid,
-          userRole: data.userRole,
-          department: data.department || "Geral",
-          employeeStatus: data.employeeStatus,
-          contractType: data.contractType || "CLT",
-          workSchedule: data.workSchedule || "5x2",
-          workShift: data.workShift || "Diurno / Comercial",
-          workYears: data.workYears,
-          experienceYear: Number(data.experienceYear ?? 2026),
-          generalRating: Number(data.generalRating ?? 4),
-          categoryRatings: data.categoryRatings,
-          title: data.title,
-          pros: data.pros,
-          cons: data.cons,
-          prosOptOut: Boolean(data.prosOptOut),
-          consOptOut: Boolean(data.consOptOut),
-          freeComment: data.freeComment || undefined,
-          isEdited: Boolean(data.isEdited),
-          editedAt: data.editedAt || undefined,
-          editHistory: Array.isArray(data.editHistory) ? data.editHistory : undefined,
-          helpfulCount: Number(data.helpfulCount ?? 0),
-          unhelpfulCount: Number(data.unhelpfulCount ?? 0),
-          reportsCount: Number(data.reportsCount ?? 0),
-          status: data.status || "pending",
-          rejectionReason: data.rejectionReason || undefined,
-          originInterviewId: data.originInterviewId || undefined,
-          submissionMode: data.submissionMode || undefined,
-          isVip: Boolean(data.isVip),
-          vipLabel: data.vipLabel || undefined,
-          workShiftDetail: data.workShiftDetail || undefined,
-          employmentPeriod: data.employmentPeriod || undefined,
-          unratedPillars: Array.isArray(data.unratedPillars) ? data.unratedPillars : undefined,
-          extendedRatings: data.extendedRatings || undefined,
-          isSimulated: Boolean(data.isSimulated),
-          excludedFromMetrics: Boolean(data.excludedFromMetrics),
-          simulationNotice: data.simulationNotice || undefined,
-          reliabilityGrade: data.reliabilityGrade || undefined,
-          sourceLabel: data.sourceLabel || undefined,
-          sourceUrl: data.sourceUrl || undefined,
-          reportedCompensation: data.reportedCompensation || undefined,
-          createdAt: toIsoDate(data.createdAt),
-          userDisplayName: data.userDisplayName || "Colaborador Anônimo",
-          userPublicAvatar: data.userPublicAvatar,
-        } as Review;
-      })
+      .map(mapReviewDoc)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
     if (isFirestoreOfflineOrMissingDb(error)) {
@@ -1124,6 +1212,62 @@ export async function fetchAllReviews(options?: {
       return [];
     }
     handleFirestoreError(error, OperationType.LIST, "reviews");
+  }
+}
+
+function mapReviewReplyDoc(d: QueryDocumentSnapshot<DocumentData>): ReviewReply {
+  const data = d.data();
+  return {
+    id: d.id,
+    reviewId: data.reviewId,
+    companyId: data.companyId,
+    authorUid: data.authorUid,
+    userDisplayName: data.userDisplayName || "Trabalhador Anônimo",
+    userRole: data.userRole || undefined,
+    employeeStatus: data.employeeStatus || undefined,
+    content: data.content,
+    status: data.status || "approved",
+    createdAt: toIsoDate(data.createdAt),
+  } as ReviewReply;
+}
+
+export async function fetchReviewRepliesPage(options?: {
+  pageSize?: number;
+  cursor?: QueryDocumentSnapshot<DocumentData> | null;
+  reviewId?: string;
+  companyId?: string;
+  statusFilter?: "approved" | "pending" | "rejected";
+}): Promise<PaginatedResult<ReviewReply>> {
+  const pageSize = Math.min(Math.max(1, options?.pageSize ?? 50), 100);
+  const constraints: any[] = [];
+  if (options?.reviewId) {
+    constraints.push(where("reviewId", "==", options.reviewId));
+  }
+  if (options?.companyId) {
+    constraints.push(where("companyId", "==", options.companyId));
+  }
+  constraints.push(where("status", "==", options?.statusFilter || "approved"));
+  constraints.push(orderBy("createdAt", "asc"));
+  if (options?.cursor) {
+    constraints.push(startAfter(options.cursor));
+  }
+  constraints.push(limit(pageSize + 1));
+
+  try {
+    const snap = await getDocs(query(collection(db, "review_replies"), ...constraints));
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    return {
+      items: pageDocs.map(mapReviewReplyDoc),
+      lastCursor: pageDocs[pageDocs.length - 1] ?? null,
+      hasMore,
+    };
+  } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return { items: [], lastCursor: null, hasMore: false };
+    }
+    handleFirestoreError(error, OperationType.LIST, "review_replies");
   }
 }
 
@@ -1157,21 +1301,7 @@ export async function fetchAllReviewReplies(options?: {
     }
 
     return docsList
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          reviewId: data.reviewId,
-          companyId: data.companyId,
-          authorUid: data.authorUid,
-          userDisplayName: data.userDisplayName || "Trabalhador Anônimo",
-          userRole: data.userRole || undefined,
-          employeeStatus: data.employeeStatus || undefined,
-          content: data.content,
-          status: data.status || "approved",
-          createdAt: toIsoDate(data.createdAt),
-        } as ReviewReply;
-      })
+      .map(mapReviewReplyDoc)
       .sort((a, b) => {
         const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
         if (diff !== 0) return diff;
@@ -1183,6 +1313,73 @@ export async function fetchAllReviewReplies(options?: {
       return [];
     }
     handleFirestoreError(error, OperationType.LIST, "review_replies");
+  }
+}
+
+function mapSalaryDoc(d: QueryDocumentSnapshot<DocumentData>): SalaryReport {
+  const data = d.data();
+  return {
+    id: d.id,
+    companyId: data.companyId,
+    companyName: data.companyName,
+    authorUid: data.authorUid,
+    role: data.role,
+    seniority: data.seniority,
+    contractType: data.contractType,
+    workSchedule: data.workSchedule || "5x2",
+    monthlySalary: Number(data.monthlySalary ?? 0),
+    yearlyBonus: data.yearlyBonus !== undefined ? Number(data.yearlyBonus) : undefined,
+    benefits: data.benefits || [],
+    workModel: data.workModel,
+    city: data.city,
+    state: data.state,
+    createdAt: toIsoDate(data.createdAt),
+    userDisplayName: data.userDisplayName || "Trabalhador Anônimo",
+    helpfulCount: Number(data.helpfulCount ?? 0),
+    status: data.status || "pending",
+    rejectionReason: data.rejectionReason || undefined,
+    originInterviewId: data.originInterviewId || undefined,
+    submissionMode: data.submissionMode || undefined,
+  } as SalaryReport;
+}
+
+export async function fetchSalariesPage(options?: {
+  pageSize?: number;
+  cursor?: QueryDocumentSnapshot<DocumentData> | null;
+  companyId?: string;
+  stateFilter?: UFState;
+  statusFilter?: "approved" | "pending" | "rejected";
+}): Promise<PaginatedResult<SalaryReport>> {
+  const pageSize = Math.min(Math.max(1, options?.pageSize ?? 24), 100);
+  const constraints: any[] = [];
+  if (options?.companyId) {
+    constraints.push(where("companyId", "==", options.companyId));
+  }
+  if (options?.stateFilter) {
+    constraints.push(where("state", "==", options.stateFilter));
+  }
+  constraints.push(where("status", "==", options?.statusFilter || "approved"));
+  constraints.push(orderBy("createdAt", "desc"));
+  if (options?.cursor) {
+    constraints.push(startAfter(options.cursor));
+  }
+  constraints.push(limit(pageSize + 1));
+
+  try {
+    const snap = await getDocs(query(collection(db, "salaries"), ...constraints));
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    return {
+      items: pageDocs.map(mapSalaryDoc),
+      lastCursor: pageDocs[pageDocs.length - 1] ?? null,
+      hasMore,
+    };
+  } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return { items: [], lastCursor: null, hasMore: false };
+    }
+    handleFirestoreError(error, OperationType.LIST, "salaries");
   }
 }
 
@@ -1210,32 +1407,7 @@ export async function fetchAllSalaries(options?: {
     }
 
     return docsList
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          companyId: data.companyId,
-          companyName: data.companyName,
-          authorUid: data.authorUid,
-          role: data.role,
-          seniority: data.seniority,
-          contractType: data.contractType,
-          workSchedule: data.workSchedule || "5x2",
-          monthlySalary: Number(data.monthlySalary ?? 0),
-          yearlyBonus: data.yearlyBonus !== undefined ? Number(data.yearlyBonus) : undefined,
-          benefits: data.benefits || [],
-          workModel: data.workModel,
-          city: data.city,
-          state: data.state,
-          createdAt: toIsoDate(data.createdAt),
-          userDisplayName: data.userDisplayName || "Trabalhador Anônimo",
-          helpfulCount: Number(data.helpfulCount ?? 0),
-          status: data.status || "pending",
-          rejectionReason: data.rejectionReason || undefined,
-          originInterviewId: data.originInterviewId || undefined,
-          submissionMode: data.submissionMode || undefined,
-        } as SalaryReport;
-      })
+      .map(mapSalaryDoc)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
     if (isFirestoreOfflineOrMissingDb(error)) {
@@ -1243,6 +1415,67 @@ export async function fetchAllSalaries(options?: {
       return [];
     }
     handleFirestoreError(error, OperationType.LIST, "salaries");
+  }
+}
+
+function mapInterviewDoc(d: QueryDocumentSnapshot<DocumentData>): InterviewReport {
+  const data = d.data();
+  return {
+    id: d.id,
+    companyId: data.companyId,
+    companyName: data.companyName,
+    authorUid: data.authorUid,
+    role: data.role,
+    experience: data.experience,
+    difficulty: data.difficulty,
+    gotOffer: data.gotOffer,
+    durationWeeks: Number(data.durationWeeks ?? 2),
+    stages: data.stages || [],
+    questionsAsked: data.questionsAsked || [],
+    advice: data.advice,
+    createdAt: toIsoDate(data.createdAt),
+    userDisplayName: data.userDisplayName || "Candidato Anônimo",
+    helpfulCount: Number(data.helpfulCount ?? 0),
+    status: data.status || "pending",
+    rejectionReason: data.rejectionReason || undefined,
+    originInterviewId: data.originInterviewId || undefined,
+    submissionMode: data.submissionMode || undefined,
+  } as InterviewReport;
+}
+
+export async function fetchInterviewsPage(options?: {
+  pageSize?: number;
+  cursor?: QueryDocumentSnapshot<DocumentData> | null;
+  companyId?: string;
+  statusFilter?: "approved" | "pending" | "rejected";
+}): Promise<PaginatedResult<InterviewReport>> {
+  const pageSize = Math.min(Math.max(1, options?.pageSize ?? 24), 100);
+  const constraints: any[] = [];
+  if (options?.companyId) {
+    constraints.push(where("companyId", "==", options.companyId));
+  }
+  constraints.push(where("status", "==", options?.statusFilter || "approved"));
+  constraints.push(orderBy("createdAt", "desc"));
+  if (options?.cursor) {
+    constraints.push(startAfter(options.cursor));
+  }
+  constraints.push(limit(pageSize + 1));
+
+  try {
+    const snap = await getDocs(query(collection(db, "interviews"), ...constraints));
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    return {
+      items: pageDocs.map(mapInterviewDoc),
+      lastCursor: pageDocs[pageDocs.length - 1] ?? null,
+      hasMore,
+    };
+  } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      warnOfflineCatalogOnce();
+      return { items: [], lastCursor: null, hasMore: false };
+    }
+    handleFirestoreError(error, OperationType.LIST, "interviews");
   }
 }
 
@@ -1270,30 +1503,7 @@ export async function fetchAllInterviews(options?: {
     }
 
     return docsList
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          companyId: data.companyId,
-          companyName: data.companyName,
-          authorUid: data.authorUid,
-          role: data.role,
-          experience: data.experience,
-          difficulty: data.difficulty,
-          gotOffer: data.gotOffer,
-          durationWeeks: Number(data.durationWeeks ?? 2),
-          stages: data.stages || [],
-          questionsAsked: data.questionsAsked || [],
-          advice: data.advice,
-          createdAt: toIsoDate(data.createdAt),
-          userDisplayName: data.userDisplayName || "Candidato Anônimo",
-          helpfulCount: Number(data.helpfulCount ?? 0),
-          status: data.status || "pending",
-          rejectionReason: data.rejectionReason || undefined,
-          originInterviewId: data.originInterviewId || undefined,
-          submissionMode: data.submissionMode || undefined,
-        } as InterviewReport;
-      })
+      .map(mapInterviewDoc)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
     if (isFirestoreOfflineOrMissingDb(error)) {
@@ -1561,6 +1771,8 @@ export async function createReviewInFirestore(
   const payload: Record<string, any> = {
     companyId: review.companyId,
     companyName: clampStr(review.companyName, 140),
+    ...(review.establishmentId ? { establishmentId: clampStr(review.establishmentId, 128) } : {}),
+    ...(review.establishmentName ? { establishmentName: clampStr(review.establishmentName, 160) } : {}),
     authorUid: review.userId,
     userDisplayName: clampStr(review.userDisplayName, 60),
     userRole: clampStr(review.userRole, 120),
@@ -1931,7 +2143,7 @@ export async function createReviewReplyInFirestore(reply: {
   const newId = `rpl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const replyRef = doc(db, "review_replies", newId);
   const revRef = doc(db, "reviews", reply.reviewId);
-  const status = reply.status || "approved";
+  const status = reply.status || "pending";
 
   try {
     const revSnap = await getDoc(revRef);
@@ -1960,7 +2172,9 @@ export async function createReviewReplyInFirestore(reply: {
     await addAuditLog(
       reply.authorUid,
       "REVIEW_REPLY_SUBMITTED",
-      "Resposta comunitária publicada em avaliação trabalhista.",
+      status === "approved"
+        ? "Resposta comunitária publicada em avaliação trabalhista."
+        : "Resposta comunitária enviada para moderação.",
       "info"
     );
 
@@ -2460,6 +2674,70 @@ export async function fetchAdminUsers(): Promise<AdminUserRecord[]> {
   }
 }
 
+export async function recordAdminAuditLog(params: {
+  actorUid?: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  result: "success" | "failure" | "denied";
+  metadata?: Record<string, string | number | boolean>;
+}): Promise<void> {
+  const actorUid = params.actorUid || auth.currentUser?.uid;
+  if (!actorUid) return;
+  try {
+    const safeMetadata: Record<string, string | number | boolean> = {};
+    if (params.metadata) {
+      for (const [key, val] of Object.entries(params.metadata).slice(0, 10)) {
+        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+          safeMetadata[clampStr(key, 40)] = typeof val === "string" ? clampStr(val, 160) : val;
+        }
+      }
+    }
+    const logId = `adm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await setDoc(doc(db, "admin_audit_logs", logId), {
+      actorUid: clampStr(actorUid, 128),
+      action: clampStr(params.action, 64),
+      entityType: clampStr(params.entityType, 48),
+      entityId: clampStr(params.entityId, 128),
+      result: params.result,
+      metadata: safeMetadata,
+      timestamp: serverTimestamp(),
+    });
+  } catch {
+    // Auditoria administrativa nunca deve quebrar o fluxo principal se bloqueada offline
+  }
+}
+
+export async function fetchAdminAuditLogs(maxEntries = 100): Promise<AdminAuditLog[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, "admin_audit_logs"),
+        orderBy("timestamp", "desc"),
+        limit(Math.min(Math.max(1, maxEntries), 200))
+      )
+    );
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        actorUid: String(data.actorUid || ""),
+        action: String(data.action || ""),
+        entityType: String(data.entityType || ""),
+        entityId: String(data.entityId || ""),
+        result: data.result || "success",
+        metadata: data.metadata || {},
+        timestamp: toIsoDate(data.timestamp),
+      } as AdminAuditLog;
+    });
+  } catch (error) {
+    if (isFirestoreOfflineOrMissingDb(error)) {
+      return [];
+    }
+    handleFirestoreError(error, OperationType.LIST, "admin_audit_logs");
+  }
+}
+
 export async function adminSetUserSuspension(
   targetUid: string,
   isSuspended: boolean,
@@ -2485,10 +2763,20 @@ export async function adminSetUserSuspension(
 
     await updateDoc(doc(db, "users", targetUid, "private", "info"), {
       isSuspended,
+      status: isSuspended ? "suspended" : "active",
       suspensionReason: isSuspended ? clampStr(reason || "Violação dos Termos de Uso", 300) : "",
       suspendedAt: isSuspended ? new Date().toISOString() : "",
       suspendedBy: isSuspended ? adminUid : "",
       updatedAt: serverTimestamp(),
+    });
+
+    void recordAdminAuditLog({
+      actorUid: adminUid,
+      action: isSuspended ? "USER_SUSPENDED" : "USER_RESTORED",
+      entityType: "user",
+      entityId: targetUid,
+      result: "success",
+      metadata: { isSuspended },
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${targetUid}/private/info`);
@@ -2506,6 +2794,13 @@ export async function adminUpdateCompanyStatus(
       verifiedStatus: status === "approved",
       rejectionReason: status === "rejected" ? clampStr(rejectionReason || "", 400) : "",
       updatedAt: serverTimestamp(),
+    });
+    void recordAdminAuditLog({
+      action: status === "approved" ? "COMPANY_APPROVED" : "COMPANY_REJECTED",
+      entityType: "company",
+      entityId: companyId,
+      result: "success",
+      metadata: { status },
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `companies/${companyId}`);
@@ -2559,6 +2854,14 @@ export async function adminUpdateReviewStatus(
     if (companyId) {
       void triggerCompanyMetricsRecalculation(companyId);
     }
+
+    void recordAdminAuditLog({
+      action: `REVIEW_${status.toUpperCase()}`,
+      entityType: "review",
+      entityId: reviewId,
+      result: "success",
+      metadata: { status, ...(companyId ? { companyId } : {}) },
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `reviews/${reviewId}`);
   }
@@ -2574,6 +2877,13 @@ export async function adminUpdateSalaryStatus(
       status,
       rejectionReason: status === "rejected" ? clampStr(rejectionReason || "", 400) : "",
       updatedAt: serverTimestamp(),
+    });
+    void recordAdminAuditLog({
+      action: `SALARY_${status.toUpperCase()}`,
+      entityType: "salary",
+      entityId: salaryId,
+      result: "success",
+      metadata: { status },
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `salaries/${salaryId}`);
@@ -2591,6 +2901,13 @@ export async function adminUpdateInterviewStatus(
       rejectionReason: status === "rejected" ? clampStr(rejectionReason || "", 400) : "",
       updatedAt: serverTimestamp(),
     });
+    void recordAdminAuditLog({
+      action: `INTERVIEW_${status.toUpperCase()}`,
+      entityType: "interview",
+      entityId: interviewId,
+      result: "success",
+      metadata: { status },
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `interviews/${interviewId}`);
   }
@@ -2604,6 +2921,13 @@ export async function adminUpdateReportStatus(
     await updateDoc(doc(db, "reports", reportId), {
       status,
       updatedAt: serverTimestamp(),
+    });
+    void recordAdminAuditLog({
+      action: `REPORT_${status.toUpperCase()}`,
+      entityType: "report",
+      entityId: reportId,
+      result: "success",
+      metadata: { status },
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `reports/${reportId}`);

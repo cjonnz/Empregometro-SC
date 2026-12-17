@@ -463,7 +463,7 @@ export function executeManualDuplicateMerge(
   const deltaEstablishments: Establishment[] = [];
   const deltaActivities: EstablishmentActivity[] = [];
   const extraHistory: EstablishmentHistoryEvent[] = [];
-  let summary = "";
+  let summary: string;
 
   if (candidate.entityType === "establishment") {
     const keepEst = dataset.establishments.find((e) => e.id === keepId);
@@ -1792,8 +1792,6 @@ export function parseAndValidateBatchImport(
   const batchCompanyById = new Map<string, Company>();
   const batchBrandIds = new Set<string>();
 
-  let totalRows = 0;
-
   let rawEstablishments: Array<{ line: number; data: Record<string, any> }> = [];
   let rawGroups: Array<{ line: number; data: Record<string, any> }> = [];
   let rawCompanies: Array<{ line: number; data: Record<string, any> }> = [];
@@ -1918,7 +1916,7 @@ export function parseAndValidateBatchImport(
     }
   }
 
-  totalRows =
+  const totalRows =
     rawSources.length +
     rawGroups.length +
     rawCompanies.length +

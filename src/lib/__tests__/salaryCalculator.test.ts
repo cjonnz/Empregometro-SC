@@ -5,6 +5,9 @@ import {
   calculateINSS2026,
   calculateIRPF2026,
   calculateCLTvsPJ2026,
+  estimateCompensation2026,
+  TAX_RULES_VERSION,
+  PJ_TAX_REGIMES,
 } from "../salaryCalculator";
 
 describe("salaryCalculator (2026 Official Tables & Lei 15.270/2025)", () => {
@@ -92,4 +95,52 @@ describe("salaryCalculator (2026 Official Tables & Lei 15.270/2025)", () => {
     expect(result.pj.equivalentMonthlyBilling).toBeGreaterThan(result.clt.totalMonthlyCompensationValue);
     expect(result.pj.equivalenceRatio).toBeGreaterThan(1.1);
   });
+
+  it("supports estimateCompensation2026 tax regimes, variable pay (overtime, night shift, additionals, bonus), and warnings", () => {
+    expect(TAX_RULES_VERSION).toContain("2026");
+
+    const zeroGross = estimateCompensation2026({
+      grossSalary: 0,
+      taxRegime: "simples_anexo_iii",
+    });
+    expect(zeroGross.pj.equivalentMonthlyBilling).toBe(0);
+    expect(zeroGross.warnings.length).toBeGreaterThan(0);
+
+    const anexoIII = estimateCompensation2026({
+      grossSalary: 6000,
+      overtimeHours: 10,
+      nightShiftMonthly: 400,
+      additionalsMonthly: 300,
+      yearlyBonus: 6000,
+      taxRegime: "simples_anexo_iii",
+      calculationDate: "2026-06-01",
+    });
+    expect(anexoIII.calculationDate).toBe("2026-06-01");
+    expect(anexoIII.clt.overtimePay).toBeCloseTo((6000 / 220) * 10 * 1.5, 2);
+    expect(anexoIII.clt.monthlyYearlyBonusProRated).toBe(500);
+    expect(anexoIII.clt.grossTaxableMonthly).toBeGreaterThan(6700);
+    expect(anexoIII.assumptions.length).toBeGreaterThanOrEqual(4);
+    expect(anexoIII.warnings.some((w) => w.includes("PLR"))).toBe(true);
+
+    const anexoV = estimateCompensation2026({
+      grossSalary: 6000,
+      taxRegime: "simples_anexo_v",
+    });
+    expect(anexoV.pj.effectiveTaxRatePercent).toBe(
+      PJ_TAX_REGIMES.simples_anexo_v.defaultTaxRatePercent
+    );
+    expect(anexoV.pj.equivalentMonthlyBilling).toBeGreaterThan(
+      estimateCompensation2026({ grossSalary: 6000, taxRegime: "simples_anexo_iii" }).pj
+        .equivalentMonthlyBilling
+    );
+    expect(anexoV.warnings.some((w) => w.includes("Fator R"))).toBe(true);
+
+    const presumido = estimateCompensation2026({
+      grossSalary: 8000,
+      taxRegime: "lucro_presumido",
+    });
+    expect(presumido.pj.effectiveTaxRatePercent).toBeCloseTo(14.33, 2);
+    expect(presumido.warnings.some((w) => w.includes("Lucro Presumido"))).toBe(true);
+  });
 });
+

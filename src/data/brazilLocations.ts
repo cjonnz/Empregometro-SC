@@ -152,6 +152,52 @@ export const IBGE_CODE_TO_UF: Record<string, UFState> = Object.entries(
   return acc;
 }, {} as Record<string, UFState>);
 
+export const IBGE_REGION_CODES: Record<BrazilRegion, string> = {
+  Norte: "1",
+  Nordeste: "2",
+  Sudeste: "3",
+  Sul: "4",
+  "Centro-Oeste": "5",
+};
+
+export interface BrazilState {
+  uf: UFState;
+  name: string;
+  region: BrazilRegion;
+  ibgeCode: string;
+  capital: string;
+  capitalCoords: [number, number];
+  majorCities: string[];
+}
+
+export interface BrazilMunicipality {
+  ibgeCode: string;
+  name: string;
+  uf: UFState;
+  region?: BrazilRegion;
+  mesoregion?: string;
+  microregion?: string;
+}
+
+export interface CompanyLocation {
+  uf: UFState;
+  cityName: string;
+  cityIbgeId?: string;
+  region?: BrazilRegion;
+  address?: string;
+  neighborhood?: string;
+  postalCode?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface GeographicFilters {
+  region?: BrazilRegion | "all" | "";
+  uf?: UFState | "";
+  cityIbgeId?: string;
+  cityName?: string;
+}
+
 export interface IbgeCityRecord {
   id: string;
   nome: string;
@@ -161,8 +207,96 @@ const clientIbgeCache = new Map<string, string[]>();
 const clientIbgeRecordsCache = new Map<string, IbgeCityRecord[]>();
 const clientGeometryCache = new Map<string, any>();
 
-export function getStateMeta(uf: string): BrazilianStateMeta | undefined {
-  return BRAZIL_STATES.find((s) => s.uf === uf.toUpperCase());
+export function normalizeGeographyText(value?: string | null): string {
+  return (value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Valida códigos oficiais do IBGE (2 dígitos de UF ou 7 dígitos de município com prefixo de UF válido).
+ */
+export function isValidIbgeCode(
+  rawCode?: string | null,
+  kind?: "uf" | "municipality"
+): boolean {
+  const digits = String(rawCode || "").trim();
+  if (!/^\d+$/.test(digits)) return false;
+
+  if (kind === "uf") {
+    return digits.length === 2 && Boolean(IBGE_CODE_TO_UF[digits]);
+  }
+  if (kind === "municipality") {
+    return digits.length === 7 && Boolean(IBGE_CODE_TO_UF[digits.slice(0, 2)]);
+  }
+  if (digits.length === 2) {
+    return Boolean(IBGE_CODE_TO_UF[digits]);
+  }
+  if (digits.length === 7) {
+    return Boolean(IBGE_CODE_TO_UF[digits.slice(0, 2)]);
+  }
+  return false;
+}
+
+/**
+ * Verifica correspondência territorial nacional (macrorregião IBGE, UF e município por código IBGE ou nome normalizado).
+ */
+export function matchesGeography(
+  target: { state?: string; cityName?: string; cityIbgeId?: string },
+  filters: GeographicFilters
+): boolean {
+  const targetUf = String(target.state || "").trim().toUpperCase();
+  const stateMeta = targetUf ? getStateMeta(targetUf) : undefined;
+
+  if (filters.region && filters.region !== "all") {
+    if (!stateMeta || stateMeta.region !== filters.region) {
+      return false;
+    }
+  }
+
+  const filterUf = String(filters.uf || "").trim().toUpperCase();
+  if (filterUf && targetUf !== filterUf) {
+    return false;
+  }
+
+  const filterIbge = String(filters.cityIbgeId || "").trim();
+  if (filterIbge) {
+    if (target.cityIbgeId) {
+      if (String(target.cityIbgeId).trim() !== filterIbge) {
+        return false;
+      }
+    } else if (filters.cityName) {
+      if (
+        normalizeGeographyText(target.cityName) !==
+        normalizeGeographyText(filters.cityName)
+      ) {
+        return false;
+      }
+    } else {
+      return false;
+    }
+  } else if (filters.cityName && filters.cityName.trim()) {
+    if (
+      normalizeGeographyText(target.cityName) !==
+      normalizeGeographyText(filters.cityName)
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function getStateMeta(uf: string): BrazilState | undefined {
+  const meta = BRAZIL_STATES.find((s) => s.uf === uf.toUpperCase());
+  if (!meta) return undefined;
+  return {
+    ...meta,
+    ibgeCode: IBGE_UF_CODE_MAP[meta.uf] || "",
+  };
 }
 
 export function getFallbackCities(uf: string): string[] {

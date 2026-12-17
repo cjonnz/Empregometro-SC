@@ -265,3 +265,264 @@ export function calculateCLTvsPJ2026(input: CltVsPjInput): CltVsPjResult {
     },
   };
 }
+
+export const TAX_RULES_VERSION =
+  "2026-01 (INSS Portaria MPS/MF 13/2026 + IRPF Lei 15.270/2025)";
+
+export type TaxRegimeType =
+  | "simples_anexo_iii"
+  | "simples_anexo_v"
+  | "lucro_presumido"
+  | "custom";
+
+export interface PjTaxRegimePreset {
+  id: TaxRegimeType;
+  label: string;
+  defaultTaxRatePercent: number;
+  summary: string;
+}
+
+export const PJ_TAX_REGIMES: Record<TaxRegimeType, PjTaxRegimePreset> = {
+  simples_anexo_iii: {
+    id: "simples_anexo_iii",
+    label: "Simples Nacional — Anexo III (alíquota inicial 6,0%)",
+    defaultTaxRatePercent: 6,
+    summary: "Atividades elegíveis ou com Fator R >= 28% (pró-labore sobre faturamento).",
+  },
+  simples_anexo_v: {
+    id: "simples_anexo_v",
+    label: "Simples Nacional — Anexo V (alíquota inicial 15,5%)",
+    defaultTaxRatePercent: 15.5,
+    summary: "Serviços intelectuais/técnicos sem atingimento do Fator R mínimo de 28%.",
+  },
+  lucro_presumido: {
+    id: "lucro_presumido",
+    label: "Lucro Presumido — Serviços (~14,33% ref.)",
+    defaultTaxRatePercent: 14.33,
+    summary: "IRPJ + CSLL + PIS + COFINS (11,33%) + ISS municipal (referência de 3%).",
+  },
+  custom: {
+    id: "custom",
+    label: "Personalizado (alíquota informada manualmente)",
+    defaultTaxRatePercent: 6,
+    summary: "Permite ajustar diretamente a alíquota efetiva informada pela sua contabilidade.",
+  },
+};
+
+export interface CompensationEstimateInput {
+  grossSalary: number;
+  overtimeMonthly?: number;
+  overtimeHours?: number;
+  overtimeMultiplier?: number;
+  nightShiftMonthly?: number;
+  additionalsMonthly?: number;
+  yearlyBonus?: number;
+  dependents?: number;
+  otherDiscounts?: number;
+  mealAllowance?: number;
+  healthPlanValue?: number;
+  taxRegime?: TaxRegimeType;
+  pjTaxRatePercent?: number;
+  pjAccountingMonthlyCost?: number;
+  pjIncludeInssMinimum?: boolean;
+  includeFgtsInCltValue?: boolean;
+  calculationDate?: string;
+}
+
+export interface CompensationEstimate {
+  rulesVersion: string;
+  calculationDate: string;
+  taxRegime: TaxRegimeType;
+  taxRegimeLabel: string;
+  clt: {
+    baseSalary: number;
+    overtimePay: number;
+    nightShiftPay: number;
+    additionalsMonthly: number;
+    monthlyYearlyBonusProRated: number;
+    grossTaxableMonthly: number;
+    inssDiscount: number;
+    irpf: Irpf2026Breakdown;
+    otherDiscounts: number;
+    netMonthlyCash: number;
+    mealAllowance: number;
+    healthPlanValue: number;
+    monthlyNetWithBenefits: number;
+    monthlyProRated13thAndVacationThird: number;
+    monthlyFgtsDeposit: number;
+    totalMonthlyCompensationValue: number;
+  };
+  pj: {
+    taxRegime: TaxRegimeType;
+    effectiveTaxRatePercent: number;
+    accountingMonthlyCost: number;
+    inssProLaboreCost: number;
+    equivalentMonthlyBilling: number;
+    estimatedTaxesAmount: number;
+    estimatedNetAfterCosts: number;
+    equivalenceRatio: number;
+    proLaboreSuggestedForFatorR: number;
+  };
+  assumptions: string[];
+  warnings: string[];
+}
+
+/**
+ * Estimador completo CLT vs PJ (Vigência 2026) com adicionais variáveis, regimes tributários PJ,
+ * versionamento de tabela e rastreabilidade explícita de premissas e alertas fiscais.
+ */
+export function estimateCompensation2026(
+  input: CompensationEstimateInput
+): CompensationEstimate {
+  const baseSalary = Math.max(0, Number(input.grossSalary) || 0);
+  const overtimeMultiplier = Math.max(1, Number(input.overtimeMultiplier ?? 1.5) || 1.5);
+  const computedOvertimeFromHours =
+    input.overtimeHours && input.overtimeHours > 0 && baseSalary > 0
+      ? roundCents((baseSalary / 220) * Math.max(0, Number(input.overtimeHours)) * overtimeMultiplier)
+      : 0;
+  const overtimePay = roundCents(
+    Math.max(0, Number(input.overtimeMonthly ?? computedOvertimeFromHours) || 0)
+  );
+  const nightShiftPay = roundCents(Math.max(0, Number(input.nightShiftMonthly) || 0));
+  const additionalsMonthly = roundCents(Math.max(0, Number(input.additionalsMonthly) || 0));
+  const yearlyBonus = Math.max(0, Number(input.yearlyBonus) || 0);
+  const monthlyYearlyBonusProRated = roundCents(yearlyBonus / 12);
+
+  const grossTaxableMonthly = roundCents(
+    baseSalary + overtimePay + nightShiftPay + additionalsMonthly
+  );
+
+  const taxRegime: TaxRegimeType =
+    input.taxRegime && input.taxRegime in PJ_TAX_REGIMES
+      ? input.taxRegime
+      : "simples_anexo_iii";
+  const preset = PJ_TAX_REGIMES[taxRegime];
+  const pjTaxRatePercent =
+    taxRegime === "custom"
+      ? Math.min(35, Math.max(0, Number(input.pjTaxRatePercent ?? preset.defaultTaxRatePercent)))
+      : input.pjTaxRatePercent !== undefined && taxRegime === "lucro_presumido"
+      ? Math.min(35, Math.max(0, Number(input.pjTaxRatePercent)))
+      : preset.defaultTaxRatePercent;
+
+  const baseCltVsPj = calculateCLTvsPJ2026({
+    grossSalary: grossTaxableMonthly,
+    dependents: input.dependents,
+    otherDiscounts: input.otherDiscounts,
+    mealAllowance: input.mealAllowance,
+    healthPlanValue: input.healthPlanValue,
+    pjTaxRatePercent,
+    pjAccountingMonthlyCost: input.pjAccountingMonthlyCost,
+    pjIncludeInssMinimum: input.pjIncludeInssMinimum,
+    includeFgtsInCltValue: input.includeFgtsInCltValue,
+  });
+
+  // Incorpora rateio mensal líquido estimado de bônus/PLR no pacote total comparável
+  const totalMonthlyCompensationValue = roundCents(
+    baseCltVsPj.clt.totalMonthlyCompensationValue + monthlyYearlyBonusProRated
+  );
+
+  const taxFactor = Math.max(0.1, 1 - pjTaxRatePercent / 100);
+  const pjAccountingMonthlyCost = baseCltVsPj.pj.accountingMonthlyCost;
+  const inssProLaboreCost = baseCltVsPj.pj.inssProLaboreCost;
+
+  const equivalentMonthlyBilling =
+    grossTaxableMonthly === 0 && yearlyBonus === 0
+      ? 0
+      : roundCents(
+          (totalMonthlyCompensationValue + pjAccountingMonthlyCost + inssProLaboreCost) /
+            taxFactor
+        );
+  const estimatedTaxesAmount = roundCents(
+    equivalentMonthlyBilling * (pjTaxRatePercent / 100)
+  );
+  const estimatedNetAfterCosts = roundCents(
+    Math.max(
+      0,
+      equivalentMonthlyBilling -
+        estimatedTaxesAmount -
+        pjAccountingMonthlyCost -
+        inssProLaboreCost
+    )
+  );
+  const equivalenceRatio =
+    grossTaxableMonthly > 0
+      ? roundCents(equivalentMonthlyBilling / grossTaxableMonthly)
+      : 0;
+  const proLaboreSuggestedForFatorR = roundCents(equivalentMonthlyBilling * 0.28);
+
+  const calculationDate =
+    input.calculationDate && /^\d{4}-\d{2}-\d{2}$/.test(input.calculationDate)
+      ? input.calculationDate
+      : new Date().toISOString().slice(0, 10);
+
+  const assumptions: string[] = [
+    `Regras de cálculo aplicadas: ${TAX_RULES_VERSION}.`,
+    `INSS 2026 calculado progressivamente até o teto de R$ ${INSS_2026_CONSTANTS.ceiling.toFixed(2).replace(".", ",")} (máximo de R$ ${INSS_2026_CONSTANTS.maxContribution.toFixed(2).replace(".", ",")}).`,
+    `IRPF 2026 aplica automaticamente o mais vantajoso entre deduções legais (INSS + dependentes) e desconto simplificado mensal (R$ ${IRPF_2026_CONSTANTS.simplifiedMonthlyDiscount.toFixed(2).replace(".", ",")}), mais redutor da Lei nº 15.270/2025.`,
+    `Provisão CLT inclui 13º salário (1/12) e adicional de 1/3 de férias (1/36)${input.includeFgtsInCltValue ?? true ? ", além de 8% mensais de FGTS" : ""}.`,
+    `Regime PJ selecionado: ${preset.label} (alíquota nominal de ${pjTaxRatePercent.toFixed(2).replace(".", ",")}%).`,
+  ];
+
+  const warnings: string[] = [];
+  if (grossTaxableMonthly === 0) {
+    warnings.push("Informe um salário bruto CLT maior que zero para calcular a equivalência líquida.");
+  }
+  if (taxRegime === "simples_anexo_v") {
+    warnings.push(
+      `No Anexo V (15,5%), verifique com seu contador o Fator R: se seu pró-labore for igual ou superior a 28% do faturamento (~R$ ${proLaboreSuggestedForFatorR.toFixed(2).replace(".", ",")}/mês), a empresa pode enquadrar no Anexo III (6%), incidindo porém INSS/IRPF sobre o pró-labore maior.`
+    );
+  } else if (taxRegime === "simples_anexo_iii" && equivalentMonthlyBilling > 0) {
+    warnings.push(
+      "A alíquota inicial de 6% no Anexo III pressupõe faturamento em 12 meses de até R$ 180 mil e, para profissões intelectuais/tecnologia, manutenção do Fator R >= 28%."
+    );
+  } else if (taxRegime === "lucro_presumido") {
+    warnings.push(
+      "No Lucro Presumido, PIS/COFINS/IRPJ/CSLL somam ~11,33% e o ISS varia entre 2% e 5% conforme o município (simulado com 3%)."
+    );
+  }
+  if (yearlyBonus > 0) {
+    warnings.push(
+      "Bônus anual/PLR foi rateado por 12 para comparação mensal; se pago como PLR legal, possui tabela própria de IR na fonte distinta da folha mensal."
+    );
+  }
+
+  return {
+    rulesVersion: TAX_RULES_VERSION,
+    calculationDate,
+    taxRegime,
+    taxRegimeLabel: preset.label,
+    clt: {
+      baseSalary,
+      overtimePay,
+      nightShiftPay,
+      additionalsMonthly,
+      monthlyYearlyBonusProRated,
+      grossTaxableMonthly,
+      inssDiscount: baseCltVsPj.clt.inssDiscount,
+      irpf: baseCltVsPj.clt.irpf,
+      otherDiscounts: baseCltVsPj.clt.otherDiscounts,
+      netMonthlyCash: baseCltVsPj.clt.netMonthlyCash,
+      mealAllowance: baseCltVsPj.clt.mealAllowance,
+      healthPlanValue: baseCltVsPj.clt.healthPlanValue,
+      monthlyNetWithBenefits: baseCltVsPj.clt.monthlyNetWithBenefits,
+      monthlyProRated13thAndVacationThird:
+        baseCltVsPj.clt.monthlyProRated13thAndVacationThird,
+      monthlyFgtsDeposit: baseCltVsPj.clt.monthlyFgtsDeposit,
+      totalMonthlyCompensationValue,
+    },
+    pj: {
+      taxRegime,
+      effectiveTaxRatePercent: pjTaxRatePercent,
+      accountingMonthlyCost: pjAccountingMonthlyCost,
+      inssProLaboreCost,
+      equivalentMonthlyBilling,
+      estimatedTaxesAmount,
+      estimatedNetAfterCosts,
+      equivalenceRatio,
+      proLaboreSuggestedForFatorR,
+    },
+    assumptions,
+    warnings,
+  };
+}
+

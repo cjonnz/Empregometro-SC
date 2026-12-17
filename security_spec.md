@@ -1,7 +1,7 @@
 # Security Specification — Empregômetro
 
-**Projeto Firebase:** `neural-helix-8rwfn`  
-**Firestore Database ID:** `ai-studio-empregmetro-29db19ca-a5be-4e8a-8f3a-2cc8294ddb57`
+**Projeto Firebase:** `empregometro-aebed`  
+**Firestore Database ID:** `(default)`
 
 ---
 
@@ -11,11 +11,12 @@
    - Identidade civil (`realName`, `internalEmail`, `jobTitle`, `locationCity`, `locationState`, `granularConsents`, `isSuspended`) reside exclusivamente em `users/{userId}/private/info`.
    - O perfil exibido publicamente (`users/{userId}/public/profile`) expõe apenas iniciais mascaradas (`maskRealName()`), pontuação e faixas de reputação.
    - `audit_logs/{logId}` e `private/info` permitem `get`/`list` exclusivamente ao titular (`isOwner(userId)`) ou administrador (`isAdmin()`).
+   - `admin_audit_logs/{logId}` registra ações administrativas de forma imutável (`update: false, delete: false`), acessível exclusivamente a administradores.
 
 2. **Identidade Verificada e Bloqueio de Contas Suspensas**
    - Todas as escritas autenticadas exigem `request.auth.token.email_verified == true`.
    - Campos de autoria (`authorUid`, `createdBy`, `reporterUserId`, `submitterUid`, `userId`, `uid`) devem coincidir exatamente com `request.auth.uid`.
-   - `isNotSuspended()` bloqueia escritas nas Firestore Rules quando `users/{uid}/private/info.isSuspended == true`, espelhado por `checkUserSuspensionStatus()` no backend (`server/firebaseAdmin.ts`).
+   - `isNotSuspended()` bloqueia escritas nas Firestore Rules (inclusive empresas, avaliações, respostas, salários, entrevistas, votos e denúncias) quando `users/{uid}/private/info.isSuspended == true`, espelhado pelos middlewares `authenticateRequest`, `requireVerifiedActiveUser` e `requireAdmin` em `server/middleware/auth.ts`.
 
 3. **Independência Trabalhista Estrita (Zero Cadastro de Empresas)**
    - Empresas (`companies/{companyId}`) são registros passivos sem conta, login ou permissão de resposta comercial.
@@ -27,15 +28,15 @@
    - Votos em `reviews/{id}/votes/{uid}`, `salaries/{id}/votes/{uid}` e `interviews/{id}/votes/{uid}` exigem criação atômica do documento de voto vinculado ao incremento unitário (`+1`).
 
 5. **Zero Escalação de Privilégios, Moderação Obrigatória e Integridade Temporal**
-   - Apenas administradores podem gravar em `admins/{userId}`, atualizar `users/{uid}/public/profile` (`reputationPoints`/`reputationTier`) ou aprovar/rejeitar empresas, avaliações, salários e entrevistas.
-   - Criações e edições de titulares em `reviews`, `salaries` e `interviews` exigem `status: "pending"` para fila de moderação.
+   - Apenas administradores podem gravar em `admins/{userId}`, atualizar `users/{uid}/public/profile` (`reputationPoints`/`reputationTier`) ou aprovar/rejeitar empresas, avaliações, respostas, salários e entrevistas.
+   - Criações e edições de titulares em `reviews`, `review_replies`, `salaries` e `interviews` exigem `status: "pending"` para fila de moderação (*fail-closed*).
    - Nenhum cliente comum pode alterar `isSuspended`, `suspensionReason`, `suspendedAt`, `suspendedBy` no próprio perfil privado.
-   - O bootstrap administrativo (`jonjoaoneves@gmail.com`) exige `email_verified == true` e suporte complementar a `admins/{uid}` e `ADMIN_EMAILS`.
+   - A resolução administrativa ocorre exclusivamente no servidor (`server/firebaseAdmin.ts`) e nas Firestore Rules, sem exposição de e-mail administrativo ou chaves no bundle cliente (`src/`).
    - `createdAt`, `lastReviewAt` e `timestamp` na criação exigem `request.time`; atualizações administrativas registram `updatedAt == request.time`.
 
-6. **Sigilo de Canal Legal e Proteção Anti-Scraping**
-   - `legal_notices/{noticeId}` (Marco Civil da Internet, Art. 19) e `dpo_requests/{requestId}` (LGPD, Art. 18) restringem `get`/`list` a `isAdmin()` ou ao próprio solicitante.
-   - Backend Express (`server.ts` + `server/infra.ts`) aplica `trust proxy`, `Content-Security-Policy`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, CORS por lista de origens permitidas, rate limiting distribuível (Memória / Redis REST), verificação de `Authorization: Bearer <Firebase ID Token>` via `firebase-admin` e validação opcional Cloudflare Turnstile em formulários externos.
+6. **Sigilo e Proteção Anti-Scraping**
+   - `reports`, `audit_logs` e `admin_audit_logs` restringem `get`/`list` a `isAdmin()` (ou titular no caso de `users/{uid}/audit_logs`).
+   - Backend Express (`server.ts` + `server/infra.ts`) aplica `trust proxy`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` em rotas autenticadas/sensíveis, CORS por lista de origens permitidas e rate limiting distribuível (Memória / Redis REST).
 
 7. **Moderação Preventiva e Sanitização**
    - `src/lib/moderation.ts` normaliza unicode (NFD), remove caracteres invisíveis (`\u200B-\u200D\uFEFF`), converte *leetspeak*, colapsa espaçamentos (`l.i.x.o`), valida dígito verificador de CPF, telefone, e-mail e menção nominal a gestores.

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
+  BrazilRegion,
   Company,
   NationalDirectoryDataset,
   Review,
@@ -19,11 +20,15 @@ import { buildNationalDirectoryCatalog } from "../lib/directoryService";
 import { searchNationalDirectory, type DirectoryFilterCriteria } from "../lib/directorySearch";
 import {
   BRAZIL_STATES,
+  BRAZIL_REGIONS,
   COMPANY_SEGMENTS,
   CONTRACT_TYPES,
   WORK_SHIFTS,
-  fetchCitiesByUF,
+  IbgeCityRecord,
+  fetchCityRecordsByUF,
   getFallbackCities,
+  getStateMeta,
+  matchesGeography,
 } from "../data/brazilLocations";
 import {
   Search,
@@ -77,22 +82,34 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
 
   const [state, setState] = useState(initialFilters?.state || "");
   const [city, setCity] = useState(initialFilters?.city || "");
+  const [cityIbgeId, setCityIbgeId] = useState<string>("");
   const [segment, setSegment] = useState(initialFilters?.segment || "");
   const [contractType, setContractType] = useState(initialFilters?.contractType || "");
   const [workShift, setWorkShift] = useState("");
-  const [regionScopeFilter, setRegionScopeFilter] = useState<"" | "joinville" | "regiao_de_joinville">("");
+  const [regionFilter, setRegionFilter] = useState<BrazilRegion | "">(() => {
+    const paramReg = searchParams.get("regiao") as BrazilRegion | null;
+    if (paramReg && BRAZIL_REGIONS.includes(paramReg)) return paramReg;
+    if (initialFilters?.state) {
+      return getStateMeta(initialFilters.state)?.region || "";
+    }
+    return "";
+  });
   const [sortBy, setSortBy] = useState<SearchFilters["sortBy"]>(
     initialFilters?.sortBy || "highest_rating"
   );
 
-  const [citiesOptions, setCitiesOptions] = useState<string[]>([]);
+  const [citiesOptions, setCitiesOptions] = useState<IbgeCityRecord[]>([]);
   const [loadingCities, setLoadingCities] = useState(false);
   const [visibleCount, setVisibleCount] = useState<number>(12);
 
   useEffect(() => {
     if (initialFilters) {
       if (initialFilters.query !== undefined) setQuery(initialFilters.query);
-      if (initialFilters.state !== undefined) setState(initialFilters.state);
+      if (initialFilters.state !== undefined) {
+        setState(initialFilters.state);
+        const stMeta = initialFilters.state ? getStateMeta(initialFilters.state) : undefined;
+        if (stMeta) setRegionFilter(stMeta.region);
+      }
       if (initialFilters.city !== undefined) setCity(initialFilters.city);
       if (initialFilters.segment !== undefined) setSegment(initialFilters.segment);
       if (initialFilters.contractType !== undefined) setContractType(initialFilters.contractType);
@@ -104,6 +121,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
     setVisibleCount(12);
     const next = new URLSearchParams();
     if (debouncedQuery.trim()) next.set("q", debouncedQuery.trim());
+    if (regionFilter) next.set("regiao", regionFilter);
     if (state) next.set("uf", state);
     if (city) next.set("cidade", city);
     if (segment) next.set("setor", segment);
@@ -112,7 +130,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
     if (sortBy && sortBy !== "highest_rating") next.set("ordenar", sortBy);
     if (viewMode === "map") next.set("visualizacao", "mapa");
     setSearchParams(next, { replace: true });
-  }, [debouncedQuery, state, city, segment, contractType, workShift, sortBy, viewMode, setSearchParams]);
+  }, [debouncedQuery, regionFilter, state, city, segment, contractType, workShift, sortBy, viewMode, setSearchParams]);
 
   useEffect(() => {
     if (!state) {
@@ -121,13 +139,33 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
     }
     let active = true;
     setLoadingCities(true);
-    fetchCitiesByUF(state).then((list) => {
+    fetchCityRecordsByUF(state).then((records) => {
       if (!active) return;
-      const merged = new Set<string>(list.length > 0 ? list : getFallbackCities(state));
+      const byNorm = new Map<string, IbgeCityRecord>();
+      const baseRecords: IbgeCityRecord[] =
+        records.length > 0
+          ? records
+          : getFallbackCities(state).map((nome) => ({ id: "", nome }));
+
+      for (const rec of baseRecords) {
+        if (!rec.nome) continue;
+        byNorm.set(normalizeLocationName(rec.nome), rec);
+      }
       companies.forEach((c) => {
-        if (c.state === state && c.cityName) merged.add(c.cityName);
+        if (c.state === state && c.cityName) {
+          const norm = normalizeLocationName(c.cityName);
+          const existing = byNorm.get(norm);
+          if (!existing) {
+            byNorm.set(norm, { id: c.cityIbgeId || "", nome: c.cityName });
+          } else if (!existing.id && c.cityIbgeId) {
+            byNorm.set(norm, { id: c.cityIbgeId, nome: existing.nome });
+          }
+        }
       });
-      setCitiesOptions(Array.from(merged).sort((a, b) => a.localeCompare(b, "pt-BR")));
+
+      setCitiesOptions(
+        Array.from(byNorm.values()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+      );
       setLoadingCities(false);
     });
     return () => {
@@ -138,6 +176,11 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
   const handleStateChange = (newUF: string) => {
     setState(newUF);
     setCity("");
+    setCityIbgeId("");
+    if (newUF) {
+      const meta = getStateMeta(newUF);
+      if (meta) setRegionFilter(meta.region);
+    }
   };
 
   const companyMetaLookup = useMemo(() => {
@@ -183,7 +226,6 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
   }, [companies, companyMetaLookup, state]);
 
   const filteredCompanies = useMemo(() => {
-    const normCity = normalizeLocationName(city);
     return companies
       .filter((c) => {
         if (debouncedQuery.trim()) {
@@ -195,8 +237,17 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
           if (!matchName && !matchCity && !matchDesc && !matchCnpj) return false;
         }
 
-        if (state && c.state !== state) return false;
-        if (normCity && normalizeLocationName(c.cityName) !== normCity) return false;
+        if (
+          !matchesGeography(c, {
+            region: regionFilter || "all",
+            uf: (state as UFState) || "",
+            cityIbgeId,
+            cityName: city,
+          })
+        ) {
+          return false;
+        }
+
         if (segment && c.segment !== segment) return false;
 
         if (contractType) {
@@ -207,11 +258,6 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
         if (workShift) {
           const meta = companyMetaLookup.get(c.id);
           if (!meta || !meta.shifts.has(workShift)) return false;
-        }
-
-        if (regionScopeFilter) {
-          const scope = c.regionScope || (c.cityIbgeId === "4209102" ? "joinville" : "nacional");
-          if (scope !== regionScopeFilter) return false;
         }
 
         return true;
@@ -238,7 +284,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
         }
         return 0;
       });
-  }, [companies, debouncedQuery, state, city, segment, contractType, workShift, regionScopeFilter, sortBy, companyMetaLookup]);
+  }, [companies, debouncedQuery, regionFilter, state, city, cityIbgeId, segment, contractType, workShift, sortBy, companyMetaLookup]);
 
   const effectiveDirectoryDataset = useMemo(
     () => directoryDataset ?? buildNationalDirectoryCatalog(companies),
@@ -248,10 +294,11 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
   const mapInitialCriteria = useMemo<DirectoryFilterCriteria>(
     () => ({
       query: debouncedQuery.trim() || undefined,
+      region: regionFilter || "all",
       state: (state as UFState) || "",
       city: city || "",
     }),
-    [debouncedQuery, state, city]
+    [debouncedQuery, regionFilter, state, city]
   );
 
   const handleEmbeddedMapCriteriaChange = (next: DirectoryFilterCriteria) => {
@@ -281,16 +328,17 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
 
   const resetFilters = () => {
     setQuery("");
+    setRegionFilter("");
     setState("");
     setCity("");
+    setCityIbgeId("");
     setSegment("");
     setContractType("");
     setWorkShift("");
-    setRegionScopeFilter("");
     setSortBy("highest_rating");
   };
 
-  const hasActiveFilters = Boolean(query || state || city || segment || contractType || workShift || regionScopeFilter);
+  const hasActiveFilters = Boolean(query || regionFilter || state || city || segment || contractType || workShift);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 text-slate-900 dark:text-slate-100">
@@ -350,7 +398,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Ex.: Mercado Livre, Joinville..."
+                placeholder="Ex.: Empresa, São Paulo, Manaus, Brasília..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -366,7 +414,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
             >
               <option value="">Todos os Estados ({companies.length})</option>
-              {BRAZIL_STATES.map((st) => {
+              {BRAZIL_STATES.filter((st) => !regionFilter || st.region === regionFilter).map((st) => {
                 const count = facetCounts.byState.get(st.uf) || 0;
                 return (
                   <option key={st.uf} value={st.uf}>
@@ -378,21 +426,26 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
           </label>
 
           <label className="space-y-1 block">
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">Município</span>
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">Município (IBGE)</span>
             <select
               value={city}
               disabled={!state || loadingCities}
-              onChange={(e) => setCity(e.target.value)}
+              onChange={(e) => {
+                const nextCity = e.target.value;
+                setCity(nextCity);
+                const matched = citiesOptions.find((rec) => rec.nome === nextCity);
+                setCityIbgeId(matched?.id || "");
+              }}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <option value="">
                 {!state ? "Escolha um Estado primeiro" : loadingCities ? "Carregando municípios..." : "Todos os Municípios"}
               </option>
               {citiesOptions.map((ct) => {
-                const count = facetCounts.byCityInState.get(normalizeLocationName(ct)) || 0;
+                const count = facetCounts.byCityInState.get(normalizeLocationName(ct.nome)) || 0;
                 return (
-                  <option key={ct} value={ct}>
-                    {ct}{count > 0 ? ` (${count})` : ""}
+                  <option key={ct.id || ct.nome} value={ct.nome}>
+                    {ct.nome}{count > 0 ? ` (${count})` : ""}
                   </option>
                 );
               })}
@@ -457,26 +510,42 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
           </label>
         </div>
 
-        {/* Sorting & Territorial Scope */}
+        {/* Sorting & IBGE Macro-region Scope */}
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3 text-sm">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-slate-600 dark:text-slate-300 font-semibold">Território:</span>
-            {[
-              { id: "", label: "Todo o catálogo" },
-              { id: "joinville", label: "Joinville (SC)" },
-              { id: "regiao_de_joinville", label: "Região de Joinville" },
-            ].map((sc) => (
+            <span className="text-slate-600 dark:text-slate-300 font-semibold">Região (IBGE):</span>
+            <button
+              type="button"
+              onClick={() => {
+                setRegionFilter("");
+              }}
+              className={`px-3 py-1.5 rounded-lg border font-bold text-xs transition-colors cursor-pointer ${
+                regionFilter === ""
+                  ? "bg-indigo-600 text-white border-indigo-600"
+                  : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              }`}
+            >
+              Todo o Brasil
+            </button>
+            {BRAZIL_REGIONS.map((reg) => (
               <button
-                key={sc.id || "all"}
+                key={reg}
                 type="button"
-                onClick={() => setRegionScopeFilter(sc.id as typeof regionScopeFilter)}
+                onClick={() => {
+                  setRegionFilter(reg);
+                  if (state && getStateMeta(state)?.region !== reg) {
+                    setState("");
+                    setCity("");
+                    setCityIbgeId("");
+                  }
+                }}
                 className={`px-3 py-1.5 rounded-lg border font-bold text-xs transition-colors cursor-pointer ${
-                  regionScopeFilter === sc.id
+                  regionFilter === reg
                     ? "bg-indigo-600 text-white border-indigo-600"
                     : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
-                {sc.label}
+                {reg}
               </button>
             ))}
           </div>
@@ -520,6 +589,16 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
+            {regionFilter && (
+              <button
+                type="button"
+                onClick={() => setRegionFilter("")}
+                className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-300 inline-flex items-center gap-1 cursor-pointer hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
+              >
+                <span>Região: {regionFilter}</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
             {state && (
               <button
                 type="button"
@@ -533,7 +612,10 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({
             {city && (
               <button
                 type="button"
-                onClick={() => setCity("")}
+                onClick={() => {
+                  setCity("");
+                  setCityIbgeId("");
+                }}
                 className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 inline-flex items-center gap-1 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900/60"
               >
                 <span>Município: {city}</span>

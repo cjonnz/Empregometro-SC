@@ -11,6 +11,9 @@ import {
   MIN_INTERNAL_REVIEWS_FOR_PRIMARY_SCORE,
   getResearchedSalarySpan,
   getRealReviewsOnly,
+  getEligibleReviews,
+  calculateAverage,
+  evaluateSampleSufficiency,
   computeExtendedCriteriaAverages,
   compareCompanyTwoYears,
 } from "../companyMetrics";
@@ -502,6 +505,32 @@ describe("companyMetrics helpers", () => {
     expect(cmp.delta).toBe(-2);
     expect(cmp.insufficientData).toBe(false);
   });
+
+  it("enforces calculateAverage null-on-empty, getEligibleReviews fail-closed filtering, and evaluateSampleSufficiency", () => {
+    expect(calculateAverage([])).toBeNull();
+    expect(calculateAverage([Number.NaN, -1, 6])).toBeNull();
+    expect(calculateAverage([4, 5, 3])).toBe(4);
+
+    const mixed = [
+      makeReview({ id: "ok-1", status: "approved", experienceYear: 2024 }),
+      makeReview({ id: "ok-2", status: "approved", experienceYear: 2026 }),
+      makeReview({ id: "pend-1", status: "pending", experienceYear: 2026 }),
+      makeReview({ id: "flag-1", status: "flagged", experienceYear: 2026 }),
+      makeReview({ id: "sim-1", status: "approved", isSimulated: true }),
+      makeReview({ id: "excl-1", status: "approved", excludedFromMetrics: true }),
+    ];
+
+    const eligible = getEligibleReviews(mixed);
+    expect(eligible.map((r) => r.id)).toEqual(["ok-1", "ok-2"]);
+
+    const sufficiency = evaluateSampleSufficiency(mixed);
+    expect(sufficiency.sampleCount).toBe(2);
+    expect(sufficiency.minRequired).toBe(3);
+    expect(sufficiency.periodLabel).toBe("2024–2026");
+    expect(sufficiency.isMinimalSample).toBe(true);
+    expect(sufficiency.limitationNotice).toContain("Amostra inicial reduzida");
+  });
 });
+
 
 

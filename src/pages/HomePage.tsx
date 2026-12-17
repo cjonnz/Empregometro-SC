@@ -344,10 +344,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onNavigateToSearch({ state: "SC", city: "Joinville" })}
+                onClick={() => onNavigateToSearch({})}
                 className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/40 shrink-0 cursor-pointer"
               >
-                Ver empresas em Joinville (SC)
+                Buscar por Estado ou Cidade
               </button>
             </div>
           )}

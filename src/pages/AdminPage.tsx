@@ -3,6 +3,8 @@ import { useAuth } from "../context/AuthContext";
 import {
   fetchAdminReports,
   fetchAdminUsers,
+  fetchAdminAuditLogs,
+  getAuthHeaders,
   adminSetUserSuspension,
   adminUpdateCompanyStatus,
   adminUpdateReviewStatus,
@@ -30,6 +32,7 @@ import {
   InterviewReport,
   Report,
   AdminUserRecord,
+  AdminAuditLog,
   NationalDirectoryDataset,
 } from "../types";
 import { SEO } from "../components/SEO";
@@ -109,6 +112,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     | "interviews"
     | "users"
     | "reports"
+    | "audit"
   >("dashboard");
 
   const resolvedDirectoryDataset = useMemo(
@@ -118,6 +122,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   const [reports, setReports] = useState<Report[]>([]);
   const [usersList, setUsersList] = useState<AdminUserRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
   const [loadingAdminLists, setLoadingAdminLists] = useState(false);
   const [seedingCatalog, setSeedingCatalog] = useState(false);
   const [isConferencePreviewOpen, setIsConferencePreviewOpen] = useState(false);
@@ -146,7 +151,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     "all" | "approved" | "pending" | "rejected"
   >("all");
   const [companyTerritoryFilter, setCompanyTerritoryFilter] = useState<
-    "all" | "joinville" | "regiao_de_joinville"
+    "all" | "joinville" | "regiao_de_joinville" | "nacional"
   >("all");
   const [companySegmentFilter, setCompanySegmentFilter] = useState("");
   const [reviewSearch, setReviewSearch] = useState("");
@@ -216,12 +221,35 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     if (!currentUser || currentUser.role !== "admin") return;
     setLoadingAdminLists(true);
     try {
-      const [repList, usrList] = await Promise.all([
+      const serverAuditPromise = getAuthHeaders()
+        .then(async (headers) => {
+          if (!headers.Authorization) return [] as AdminAuditLog[];
+          const res = await fetch("/api/admin/audit-logs", { headers });
+          if (!res.ok) return [] as AdminAuditLog[];
+          const data = await res.json().catch(() => null);
+          return Array.isArray(data?.logs) ? (data.logs as AdminAuditLog[]) : [];
+        })
+        .catch(() => [] as AdminAuditLog[]);
+
+      const [repList, usrList, clientLogs, serverLogs] = await Promise.all([
         fetchAdminReports(),
         fetchAdminUsers().catch(() => [] as AdminUserRecord[]),
+        fetchAdminAuditLogs(100).catch(() => [] as AdminAuditLog[]),
+        serverAuditPromise,
       ]);
+
+      const mergedLogs = new Map<string, AdminAuditLog>();
+      for (const l of [...serverLogs, ...clientLogs]) {
+        mergedLogs.set(l.id, l);
+      }
+
       setReports(repList);
       setUsersList(usrList);
+      setAuditLogs(
+        Array.from(mergedLogs.values()).sort(
+          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        )
+      );
     } catch {
       showToast("Erro ao carregar filas de compliance e moderação.", "error");
     } finally {
@@ -782,6 +810,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 icon: AlertTriangle,
                 badge: pendingReports.length > 0 ? pendingReports.length : undefined,
               },
+              {
+                id: "audit",
+                label: `Auditoria (${auditLogs.length})`,
+                icon: ShieldCheck,
+              },
             ].map((nav) => {
               const Icon = nav.icon;
               const isActive = activeAdminTab === nav.id;
@@ -837,6 +870,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               {activeAdminTab === "interviews" && "Moderação de Entrevistas"}
               {activeAdminTab === "users" && "Gestão e Suspensão de Usuários"}
               {activeAdminTab === "reports" && "Fila de Denúncias da Comunidade"}
+              {activeAdminTab === "audit" && "Log Imutável de Auditoria Administrativa"}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
               Itens pendentes ou sinalizados são priorizados automaticamente no topo de cada fila.
@@ -1154,7 +1188,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 onChange={(e) => setCompanyTerritoryFilter(e.target.value as typeof companyTerritoryFilter)}
                 className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-semibold cursor-pointer"
               >
-                <option value="all">Todos os territórios</option>
+                <option value="all">Todo o Brasil (Nacional)</option>
+                <option value="nacional">Cobertura Nacional</option>
                 <option value="joinville">Joinville (SC)</option>
                 <option value="regiao_de_joinville">Região de Joinville</option>
               </select>
@@ -1989,6 +2024,61 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                 )}
               </>
+            )}
+          </div>
+        )}
+
+        {/* IMMUTABLE ADMIN AUDIT LOGS */}
+        {activeAdminTab === "audit" && (
+          <div className="space-y-4">
+            {auditLogs.length === 0 ? (
+              <div className="p-12 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-base text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900">
+                Nenhum evento administrativo registrado até o momento.
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto shadow-xs">
+                <table className="w-full text-left text-sm text-slate-700 dark:text-slate-300">
+                  <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-xs font-bold border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                      <th className="p-4">Data / Hora</th>
+                      <th className="p-4">Ação</th>
+                      <th className="p-4">Entidade</th>
+                      <th className="p-4">Resultado</th>
+                      <th className="p-4">Operador (UID)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {auditLogs.slice(0, visibleLimit).map((log) => (
+                      <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td className="p-4 text-xs font-mono whitespace-nowrap">
+                          {new Date(log.timestamp).toLocaleString("pt-BR")}
+                        </td>
+                        <td className="p-4 font-bold text-slate-900 dark:text-slate-100">
+                          {log.action}
+                        </td>
+                        <td className="p-4 text-xs">
+                          <span className="font-semibold">{log.entityType}</span>{" "}
+                          <span className="font-mono text-slate-500">({log.entityId})</span>
+                        </td>
+                        <td className="p-4">
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-xs font-bold uppercase ${
+                              log.result === "success"
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                : "bg-rose-50 text-rose-800 border border-rose-200"
+                            }`}
+                          >
+                            {log.result}
+                          </span>
+                        </td>
+                        <td className="p-4 font-mono text-xs text-slate-500">
+                          {log.actorUid}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         )}

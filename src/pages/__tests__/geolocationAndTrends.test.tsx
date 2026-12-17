@@ -156,8 +156,8 @@ describe("Geolocation Search, Recharts Market Trends & Joinville Blueprint Catal
 
     expect(screen.getByRole("alert")).toHaveTextContent(/Permissão de localização recusada/i);
 
-    fireEvent.click(screen.getByRole("button", { name: /Ver empresas em Joinville \(SC\)/i }));
-    expect(onNavigateToSearch).toHaveBeenCalledWith({ state: "SC", city: "Joinville" });
+    fireEvent.click(screen.getByRole("button", { name: /Buscar por Estado ou Cidade/i }));
+    expect(onNavigateToSearch).toHaveBeenCalledWith({});
   });
 
   it("AdminMarketTrendsWidget aggregates monthly reviews/salaries and supports period switching", () => {

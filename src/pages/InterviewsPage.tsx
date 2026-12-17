@@ -23,6 +23,9 @@ import { incrementInterviewHelpful } from "../lib/firebase";
 interface InterviewsPageProps {
   companies: Company[];
   interviews: InterviewReport[];
+  hasMoreInterviews?: boolean;
+  isLoadingMoreInterviews?: boolean;
+  onLoadMoreInterviews?: () => void;
   onSelectCompany: (companyId: string) => void;
   onOpenNewInterviewModal: (companyId?: string) => void;
   onRefreshData: () => void;
@@ -31,6 +34,9 @@ interface InterviewsPageProps {
 export const InterviewsPage: React.FC<InterviewsPageProps> = ({
   companies,
   interviews,
+  hasMoreInterviews = false,
+  isLoadingMoreInterviews = false,
+  onLoadMoreInterviews,
   onSelectCompany,
   onOpenNewInterviewModal,
   onRefreshData,
@@ -556,16 +562,29 @@ export const InterviewsPage: React.FC<InterviewsPageProps> = ({
             );
           })}
 
-          {visibleCount < filteredInterviews.length && (
-            <div className="flex justify-center pt-2">
-              <button
-                type="button"
-                onClick={() => setVisibleCount((prev) => prev + 8)}
-                className="px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                <span>Mostrar mais relatos ({filteredInterviews.length - visibleCount} restantes)</span>
-                <ChevronDown className="w-4 h-4" />
-              </button>
+          {(visibleCount < filteredInterviews.length || (hasMoreInterviews && onLoadMoreInterviews)) && (
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              {visibleCount < filteredInterviews.length && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 8)}
+                  className="px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <span>Mostrar mais relatos ({filteredInterviews.length - visibleCount} restantes)</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              )}
+              {visibleCount >= filteredInterviews.length && hasMoreInterviews && onLoadMoreInterviews && (
+                <button
+                  type="button"
+                  disabled={isLoadingMoreInterviews}
+                  onClick={onLoadMoreInterviews}
+                  className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <span>{isLoadingMoreInterviews ? "Carregando relatos..." : "Carregar mais relatos do banco"}</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              )}
             </div>
           )}
         </div>
